@@ -22,12 +22,12 @@ env:
   TZ: Asia/Kolkata         # every time shown in logs, tags and messages is IST
   RETENTION_DAYS: 7        # timestamped snapshot releases older than this are deleted
   KEEP_CACHES: 2
-  RPKI_CLIENT_VERSION: "9.9"   # must match scripts/build-rpki-client.sh
+  RPKI_CLIENT_VERSION: "9.9"   # must match scripts/build-rpki-client.sh (which also pins LibreSSL)
   LATEST_URL: https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest
 
 jobs:
   snapshot:
-    runs-on: ubuntu-24.04    # pinned: 26.04 has no libretls-dev, which rpki-client needs
+    runs-on: ubuntu-24.04    # pinned so the cached rpki-client binary matches the image
     timeout-minutes: 50     # a cold sync of all five RIRs takes ~15-25 min; warm runs a few minutes
     steps:
       - uses: actions/checkout@v4
@@ -41,17 +41,24 @@ jobs:
 
       - name: Restore rpki-client binary
         id: bin
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/rpki-client
           key: rpki-client-bin-${{ env.RPKI_CLIENT_VERSION }}-${{ runner.os }}-${{ hashFiles('scripts/build-rpki-client.sh') }}
 
       - name: Install build and runtime dependencies
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq rsync libssl-dev libretls-dev libexpat1-dev zlib1g-dev pkg-config >/dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rsync libexpat1-dev zlib1g-dev pkg-config >/dev/null
 
       - name: Build rpki-client
         if: steps.bin.outputs.cache-hit != 'true'
         run: scripts/build-rpki-client.sh ~/rpki-client
+
+      - name: Save rpki-client binary
+        if: steps.bin.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/rpki-client
+          key: ${{ steps.bin.outputs.cache-primary-key }}
 
       - name: Restore RPKI cache
         if: ${{ !inputs.fresh }}
