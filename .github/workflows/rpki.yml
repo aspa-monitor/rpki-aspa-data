@@ -71,7 +71,7 @@ jobs:
       - name: Fetch previous published run (for the change log)
         run: |
           mkdir -p prev
-          for f in vrps.tsv.gz aspas.json; do
+          for f in vrps.tsv.gz aspas.json aspa-history.json.gz; do
             curl -sSfL --retry 3 -o "prev/$f" "$LATEST_URL/$f" || { echo "no previous $f"; rm -f "prev/$f"; }
           done
 
@@ -142,7 +142,7 @@ jobs:
       - name: Build data files, change log and stats
         id: build
         run: |
-          python -m pipeline.rpki.build --rpki-out out --per-ta out-ta --previous prev --dist dist --latest latest \
+          python -m pipeline.rpki.build --rpki-out out --per-ta out-ta --history prev/aspa-history.json.gz --previous prev --dist dist --latest latest \
             --raw dist/rpki-objects.tar.gz --rpki-client-version "$RPKI_CLIENT_VERSION" \
             --timing sync=${{ steps.sync.outputs.sync_seconds }} ta_tags=${{ steps.tagta.outputs.tag_seconds }} raw_tar=${{ steps.raw.outputs.raw_seconds }}
 
@@ -157,6 +157,7 @@ jobs:
           # Timestamped release every hour. Raw objects only in the first one of each day.
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             assets=(dist/manifest.json dist/meta.json dist/vrps.tsv.gz dist/aspas.json dist/changes.json dist/rpki-client.json.gz)
+            if [[ -e dist/aspa-history.json.gz ]]; then assets+=(dist/aspa-history.json.gz); fi
             if [[ "$DAILY_RAW" == "true" ]]; then assets+=(dist/rpki-objects.tar.gz); fi
             gh release create "$TAG" "${assets[@]}" --title "$TAG" --notes "$notes" --latest=false
           fi

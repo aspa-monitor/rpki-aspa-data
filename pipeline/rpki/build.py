@@ -9,6 +9,7 @@
 --dist       release assets are written here
 --latest     small files committed to the repo (manifest.json, meta.json)
 --raw        optional tarball of the validated signed objects, added to the manifest
+--history    the previous aspa-history.json.gz; when it exists, this run is added to it (pipeline.rpki.history)
 
 Exit code 2 means the sanity check failed: nothing was written to --latest and the workflow must not publish.
 """
@@ -135,7 +136,7 @@ def sanity_problems(doc: dict, vrps: list[rc.Vrp], aspas: list[dict],
 
 def build(rpki_out: Path, previous: Path, dist: Path, latest: Path, raw: Path | None = None,
           version: str = "", timing: dict | None = None,
-          per_ta_dir: Path | None = None) -> tuple[dict, dict, list[str]]:
+          per_ta_dir: Path | None = None, history: Path | None = None) -> tuple[dict, dict, list[str]]:
     doc = rc.load_json(rpki_out / "json")
     md = doc.get("metadata", {})
     metrics = rc.parse_metrics((rpki_out / "metrics").read_text()) if (rpki_out / "metrics").exists() else []
@@ -233,16 +234,21 @@ def build(rpki_out: Path, previous: Path, dist: Path, latest: Path, raw: Path | 
         "sanity": {"ok": not problems, "problems": problems},
         "timing_seconds": timing or {},
     }
-    (dist / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
-
     files = {}
     for key, fn in (("vrps", "vrps.tsv.gz"), ("aspas", "aspas.json"), ("changes", "changes.json"),
                     ("rpki_client_json", "rpki-client.json.gz")):
         files[key] = _file_entry(dist / fn)
+    if history and history.exists():  # extend the ASPA history with this run (published once back-filled)
+        from pipeline.rpki import history as hist_mod
+        hist = hist_mod.finish(hist_mod.update(hist_mod.read(history), dist / "aspas.json"))
+        hist_mod.write(hist, dist / "aspa-history.json.gz")
+        files["aspa_history"] = _file_entry(dist / "aspa-history.json.gz")
+        meta["history"] = hist["counts"]
     if raw and raw.exists():
         if raw.parent.resolve() != dist.resolve():
             shutil.copyfile(raw, dist / raw.name)
         files["raw_objects"] = _file_entry(dist / raw.name)
+    (dist / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": meta["generated_at"],
@@ -309,12 +315,13 @@ def main() -> None:
     ap.add_argument("--latest", type=Path, default=Path("latest"))
     ap.add_argument("--raw", type=Path)
     ap.add_argument("--per-ta", type=Path, help="directory of offline one-TAL runs (<ta>/json)")
+    ap.add_argument("--history", type=Path, help="previous aspa-history.json.gz (skipped when missing)")
     ap.add_argument("--rpki-client-version", default="")
     ap.add_argument("--timing", nargs="*", default=[], help="name=seconds pairs")
     args = ap.parse_args()
 
     _, meta, problems = build(args.rpki_out, args.previous, args.dist, args.latest, args.raw,
-                              args.rpki_client_version, _parse_timing(args.timing), args.per_ta)
+                              args.rpki_client_version, _parse_timing(args.timing), args.per_ta, args.history)
     md = summary_markdown(meta)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a") as f:

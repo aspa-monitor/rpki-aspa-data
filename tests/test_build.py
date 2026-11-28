@@ -155,6 +155,24 @@ class TestBuild(unittest.TestCase):
         self.assertFalse(ch["baseline"])
         self.assertEqual(ch["vrps"]["added"], [{"asn": 64999, "prefix": "2001:db8::/32", "max_length": 48, "ta": "ripe"}])
 
+    def test_history_extended_when_previous_exists(self):
+        from pipeline.rpki import history as h
+        tmp = Path(tempfile.mkdtemp())
+        hist = h.empty_history()
+        h.observe(hist, "2026-11-23T05:35:00+05:30", {1: [2]})
+        h.write(h.finish(hist), tmp / "aspa-history.json.gz")
+        out = _write(tmp / "out", _doc(_roas(), [{"customer_asid": 1, "expires": 1, "providers": [2, 3]}]))
+        manifest, meta, problems = build.build(out, tmp / "none", tmp / "dist", tmp / "latest",
+                                               history=tmp / "aspa-history.json.gz")
+        self.assertEqual(problems, [])
+        self.assertIn("aspa_history", manifest["files"])
+        self.assertEqual(json.loads((tmp / "dist" / "meta.json").read_text())["history"]["present"], 1)
+        got = h.read(tmp / "dist" / "aspa-history.json.gz")
+        self.assertEqual(got["customers"]["1"]["changes"][-1]["providers"], [2, 3])
+        # no previous history → no file, no manifest entry
+        manifest, _, _ = build.build(out, tmp / "none", tmp / "dist2", tmp / "latest2", history=tmp / "missing.json.gz")
+        self.assertNotIn("aspa_history", manifest["files"])
+
     def test_sanity_rejects_missing_rir_and_big_drop(self):
         many = [{"asn": i, "prefix": f"11.{i // 256}.{i % 256}.0/24", "maxLength": 24, "ta": "ripe", "expires": 1}
                 for i in range(100)]

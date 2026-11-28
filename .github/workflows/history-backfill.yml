@@ -1,0 +1,100 @@
+name: ASPA history back-fill
+
+# One-off (run by hand): weekly samples of the rpkiviews.org archive → aspa-history.json.gz in "latest".
+# Each sample streams one ~200-560 MB snapshot and keeps only its rpki-client output (a few kB of ASPAs).
+# The samples are stored as an asset of the "history-backfill" release, so a snapshot is never downloaded twice
+# and a run that hits its time budget continues where it stopped when started again.
+# After this has published once, the hourly RPKI snapshot run extends the history on its own.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "First sample date (YYYY-MM-DD)"
+        default: "2023-01-02"
+      to:
+        description: "Last sample date (empty = today)"
+        default: ""
+      every:
+        description: "Days between samples"
+        default: "7"
+      dates:
+        description: "Instead of a range: space-separated dates to sample (for tests)"
+        default: ""
+      publish:
+        description: "Build aspa-history.json.gz and put it into the latest release when all samples are in"
+        type: boolean
+        default: true
+
+concurrency:
+  group: history-backfill
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  TZ: Asia/Kolkata
+  LATEST_URL: https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest
+
+jobs:
+  backfill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -t .
+
+      - name: Restore samples collected so far
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p samples
+          if gh release download history-backfill -p aspa-history-samples.tar.gz -D . 2>/dev/null; then
+            tar xzf aspa-history-samples.tar.gz -C samples
+          fi
+          echo "samples so far: $(ls samples | wc -l)"
+
+      - name: Sample the rpkiviews archive
+        id: sample
+        run: |
+          set -o pipefail
+          if [[ -n "${{ inputs.dates }}" ]]; then
+            args=(--dates ${{ inputs.dates }})
+          else
+            args=(--from "${{ inputs.from }}" --every "${{ inputs.every }}")
+            [[ -n "${{ inputs.to }}" ]] && args+=(--to "${{ inputs.to }}")
+          fi
+          # stop after ~5 h so the samples are always saved before the 6 h job limit
+          python -m pipeline.rpki.history sample --samples samples --budget-minutes 300 "${args[@]}" | tee sample.log
+          echo "remaining=$(grep '^remaining=' sample.log | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - name: Save samples
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ -n "$(ls samples)" ]] || exit 0
+          tar czf aspa-history-samples.tar.gz -C samples .
+          if ! gh release view history-backfill >/dev/null 2>&1; then
+            gh release create history-backfill --title "history-backfill" --latest=false \
+              --notes "Weekly ASPA samples from the rpkiviews.org archive (josephine vantage point), used to build aspa-history.json.gz. Input data only; use aspa-history.json.gz from the latest release."
+          fi
+          gh release upload history-backfill aspa-history-samples.tar.gz --clobber
+
+      - name: Build and publish aspa-history.json.gz
+        if: inputs.publish && steps.sample.outputs.remaining == '0' && inputs.dates == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -sSfL --retry 3 -o aspas.json "$LATEST_URL/aspas.json"
+          python -m pipeline.rpki.history build --samples samples --current aspas.json --out dist/aspa-history.json.gz
+          gh release upload latest dist/aspa-history.json.gz --clobber
+          echo "### ASPA history" >> "$GITHUB_STEP_SUMMARY"
+          zcat dist/aspa-history.json.gz | python -c 'import json,sys;h=json.load(sys.stdin);print(h["counts"], h["sources"])' >> "$GITHUB_STEP_SUMMARY"
