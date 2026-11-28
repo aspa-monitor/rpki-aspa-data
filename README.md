@@ -86,7 +86,9 @@ The aspa-scheduler Worker starts `rpki.yml` at `:00` IST; the workflow's own Git
 backup, and `concurrency: rpki-snapshot` keeps two runs from overlapping.
 
 1. Run the unit tests.
-2. Restore (or build, once per version) the rpki-client binary.
+2. Restore the rpki-client binary, or build it once per version: `scripts/build-rpki-client.sh` builds a pinned
+   LibreSSL (rpki-client needs its libtls, which Ubuntu does not package) and the pinned rpki-client from the
+   OpenBSD release tarballs, both checked against their SHA-256.
 3. Restore the rpki-client cache from the previous run (skipped with the `fresh` input).
 4. Download the previous `latest` `vrps.tsv.gz` and `aspas.json` for the change log.
 5. Run rpki-client against the five TALs (`-s 2100`: stops after 35 minutes).
@@ -95,7 +97,8 @@ backup, and `concurrency: rpki-snapshot` keeps two runs from overlapping.
 7. Create the snapshot release, update `latest`, commit `latest/`, delete snapshots older than 7 days and old
    caches.
 
-A cold run (empty cache) takes about 15–25 minutes; a warm run a few minutes.
+On the GitHub runner a cold sync of all five RIRs takes about 2–3 minutes and the whole run about 6 (plus
+~1.5 minutes once per version to build rpki-client and LibreSSL). The validator cache is about 2 GB.
 
 ## Running locally
 Needs Python 3.11+ (standard library only) and rpki-client (`brew install rpki-client` on macOS, or

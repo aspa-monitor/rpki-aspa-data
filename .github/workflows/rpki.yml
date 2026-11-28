@@ -28,7 +28,7 @@ env:
 jobs:
   snapshot:
     runs-on: ubuntu-24.04    # pinned so the cached rpki-client binary matches the image
-    timeout-minutes: 50     # a cold sync of all five RIRs takes ~15-25 min; warm runs a few minutes
+    timeout-minutes: 50     # a whole run takes ~6 min (cold sync ~2-3 min); rpki-client itself stops after 35
     steps:
       - uses: actions/checkout@v4
 
