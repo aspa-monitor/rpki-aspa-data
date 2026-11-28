@@ -37,6 +37,7 @@ https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/aspas.js
 https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/vrps.tsv.gz
 https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/changes.json
 https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/meta.json
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/aspa-history.json.gz
 https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/rpki-client.json.gz
 https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/rpki-objects.tar.gz
 ```
@@ -66,6 +67,11 @@ check it. A run that fails the sanity check (below) publishes nothing, so `lates
   added / removed / changed, VRPs by RIR and address family, VRPs added / removed per RIR, and rpki-client's per-RIR object counts such as `roa_valid`,
   `aspa_valid`, `cert_valid`, `cert_non_functional`, `manifest_failed_parse`), publication-point sync results
   (`repositories`, `failed_repositories`), the sanity result and step timings.
+- `aspa-history.json.gz`: when each customer AS's ASPA first appeared and every change to its provider set, since
+  2023 (see [ASPA history](#aspa-history)). Per customer (`customers["<asn>"]`): `first_seen`, `last_seen`,
+  `present`, `last_change`, `tas` (from the current run; `null` once the ASPA is gone) and `changes`, a list of
+  `{"at", "after", "providers": [...]}` or `{"at", "after", "removed": true}`. Top level: `as_of`, `observations`,
+  `sources`, `counts` (`customers_ever`, `present`, `never_changed`).
 - `rpki-client.json.gz`: rpki-client's own JSON output, unchanged (includes BGPsec router keys and the list of
   non-functional CAs).
 - `rpki-objects.tar.gz`: the validated signed objects (certificates, manifests, CRLs, ROAs, ASPAs, …) as rpki-client
@@ -75,6 +81,22 @@ check it. A run that fails the sanity check (below) publishes nothing, so `lates
 **IST** (UTC+05:30), written as ISO 8601 with the offset, e.g. `2026-11-28T11:00:00+05:30`. Parse it with the
 offset; do not compare the text. `as_of` is when rpki-client finished validating. Exceptions: the `expires` values
 are Unix seconds, and `rpki-client.json.gz` is rpki-client's original output (its `buildtime` is UTC).
+
+## ASPA history
+`aspa-history.json.gz` combines two sources:
+- **Back-fill (once):** weekly samples (Mondays, the first snapshot of the day) of the
+  [rpkiviews.org](https://www.rpkiviews.org/) archive, `josephine` vantage point, from January 2023. Each snapshot tarball
+  is streamed, checked against the archive's `SHA256` file, and only its `output/rpki-client.json` is kept. That
+  node's own rpki-client output is used as is: snapshots from before 2024 use an older ASPA profile that today's
+  rpki-client no longer accepts, so re-validating them would lose them. The extracted samples are kept as the
+  `aspa-history-samples.tar.gz` asset of the `history-backfill` release (workflow `history-backfill.yml`, run by hand),
+  so the archive is downloaded only once. Thanks to rpkiviews.org (Job Snijders) for running the archive.
+- **Hourly (from then on):** each `rpki.yml` run adds its own `aspas.json` as a new observation.
+
+**Precision:** a change is listed with `at` (the first observation that shows it) and `after` (the observation before;
+`null` for the first one). It happened in that window: up to a week for back-filled history, about an hour for hourly
+history (longer if hourly runs were missed). Older samples carry no RIR tag, so `tas` is only known for ASPAs that
+still exist.
 
 ## Sanity check
 Before anything is published the run is rejected (exit code 2, nothing uploaded, `latest` keeps the previous run) if:
