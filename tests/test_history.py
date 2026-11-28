@@ -29,6 +29,15 @@ class TestNormalise(unittest.TestCase):
         self.assertEqual(h.snapshot_time(idx["20230601"][0]).isoformat(), "2023-06-01T00:05:31+00:00")
 
 
+class TestPickSnapshot(unittest.TestCase):
+    def test_gap_falls_back_to_next_day_in_window(self):
+        from datetime import date
+        idx = {"20230904": [], "20230906": ["2023/09/06/rpki-20230906T000500Z.tgz"]}
+        self.assertEqual(h.pick_snapshot(idx, date(2023, 9, 4), 7), "2023/09/06/rpki-20230906T000500Z.tgz")
+        self.assertIsNone(h.pick_snapshot(idx, date(2023, 9, 4), 2))
+        self.assertIsNone(h.pick_snapshot(idx, date(2023, 9, 10), 7))
+
+
 class TestTimeline(unittest.TestCase):
     T1, T2, T3, T4 = ("2026-01-05T05:35:00+05:30", "2026-01-12T05:35:00+05:30",
                       "2026-01-19T05:35:00+05:30", "2026-01-26T05:35:00+05:30")

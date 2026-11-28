@@ -145,29 +145,42 @@ def day_sha256(day_dir: str) -> dict[str, str]:
     return out
 
 
-def sample(days: list[date], samples: Path, deadline: float | None = None, pause: float = 2.0) -> list[str]:
-    """Fetch one snapshot (the first of the day) per date into samples/YYYYMMDD.json; skips existing ones.
+def pick_snapshot(index: dict[str, list[str]], d: date, window: int) -> str | None:
+    """The first snapshot of day d, or of the next day that has one, within `window` days (the archive has gaps)."""
+    for k in range(max(window, 1)):
+        paths = index.get(f"{d + timedelta(days=k):%Y%m%d}")
+        if paths:
+            return paths[0]
+    return None
 
-    Returns the dates written. Stops (without error) when `deadline` (time.time()) is passed, so a long back-fill
-    can continue in the next run.
+
+def sample(days: list[date], samples: Path, deadline: float | None = None, pause: float = 2.0,
+           window: int = 7) -> tuple[list[str], int]:
+    """Fetch one snapshot per date into samples/YYYYMMDD.json (named by the requested date); skips existing ones.
+
+    When a date has no snapshot, the next day within `window` that has one is used; a date with none in the whole
+    window is skipped for good. Returns (dates written, dates still to fetch). Stops (without error) when
+    `deadline` (time.time()) is passed, so a long back-fill can continue in the next run.
     """
     samples.mkdir(parents=True, exist_ok=True)
     todo = [d for d in days if not (samples / f"{d:%Y%m%d}.json").exists()]
     if not todo:
-        return []
+        return [], 0
     with _get(f"{MIRROR}/index.txt") as r:
         index = parse_index(r.read().decode())
-    written = []
-    for d in todo:
+    written, unavailable = [], 0
+    for n, d in enumerate(todo):
         if deadline and time.time() > deadline:
-            print(f"time budget used; {len(todo) - len(written)} dates left for the next run", flush=True)
-            break
+            left = len(todo) - n
+            print(f"time budget used; {left} dates left for the next run", flush=True)
+            return written, left
         key = f"{d:%Y%m%d}"
-        paths = index.get(key)
-        if not paths:
-            print(f"{d}: no snapshot in the archive, skipped", flush=True)
+        path = pick_snapshot(index, d, window)
+        if not path:
+            unavailable += 1
+            print(f"{d}: no snapshot in the archive within {window} days, skipped", flush=True)
             continue
-        path = paths[0]
+        path = path
         t0 = time.time()
         sha = day_sha256(path.rsplit("/", 1)[0]).get(path.rsplit("/", 1)[1])
         doc = stream_output_json(f"{MIRROR}/{path}", sha)
@@ -186,7 +199,7 @@ def sample(days: list[date], samples: Path, deadline: float | None = None, pause
         written.append(key)
         print(f"{d}: {path} {len(aspas)} ASPAs ({time.time() - t0:.0f} s)", flush=True)
         time.sleep(pause)  # one download at a time, with a short pause: it is a volunteer-run archive
-    return written
+    return written, 0
 
 
 # ---------------------------------------------------------------------------- history
@@ -326,9 +339,8 @@ def main() -> None:
     if args.cmd == "sample":
         days = [date.fromisoformat(x) for x in args.dates] or _dates(args.start, args.end, args.every)
         deadline = time.time() + args.budget_minutes * 60 if args.budget_minutes else None
-        sample(days, args.samples, deadline)
-        left = [d for d in days if not (args.samples / f"{d:%Y%m%d}.json").exists()]
-        print(f"remaining={len(left)}")
+        _, left = sample(days, args.samples, deadline, window=args.every if not args.dates else 1)
+        print(f"remaining={left}")
     elif args.cmd == "build":
         hist = build_from_samples(args.samples, args.current)
         write(hist, args.out)
