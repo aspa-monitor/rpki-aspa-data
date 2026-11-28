@@ -39,14 +39,38 @@ def vrps_from(doc: dict) -> list[Vrp]:
     return out
 
 
-def aspas_from(doc: dict) -> list[dict]:
-    """Validated ASPA payloads: one per customer AS (rpki-client merges them across TAs)."""
+def aspas_from(doc: dict, per_ta: dict[str, dict] | None = None) -> list[dict]:
+    """Validated ASPA payloads: one per customer AS (rpki-client merges them across TAs).
+
+    per_ta maps a TA name to rpki-client's JSON from a run with only that TAL. It adds "tas" (the RIRs the
+    customer's ASPA objects are below, sorted) and, only when there is more than one, "providers_by_ta".
+    """
+    by_ta: dict[int, dict[str, list[int]]] = defaultdict(dict)
+    for ta, ta_doc in (per_ta or {}).items():
+        for a in ta_doc.get("aspas", []):
+            by_ta[int(a["customer_asid"])][ta] = sorted(int(p) for p in a["providers"])
     out = []
     for a in doc.get("aspas", []):
-        out.append({"customer_asn": int(a["customer_asid"]),
-                    "providers": sorted(int(p) for p in a["providers"]),
-                    "expires": int(a["expires"])})
+        cust = int(a["customer_asid"])
+        entry = {"customer_asn": cust, "providers": sorted(int(p) for p in a["providers"])}
+        if per_ta is not None:
+            tags = by_ta.get(cust, {})
+            entry["tas"] = sorted(tags, key=TAS.index)  # per_ta keys are TAS names
+            if len(tags) > 1:
+                entry["providers_by_ta"] = {ta: tags[ta] for ta in entry["tas"]}
+        entry["expires"] = int(a["expires"])
+        out.append(entry)
     out.sort(key=lambda a: a["customer_asn"])
+    return out
+
+
+def load_per_ta(directory: Path) -> dict[str, dict]:
+    """{ta: rpki-client JSON} from <directory>/<ta>/json for every TA that has output."""
+    out = {}
+    for ta in TAS:
+        f = Path(directory) / ta / "json"
+        if f.exists() and f.stat().st_size:
+            out[ta] = load_json(f)
     return out
 
 

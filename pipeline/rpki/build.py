@@ -1,9 +1,10 @@
 """Turn one rpki-client run into the published files, compare with the previous run, and check sanity.
 
-  python -m pipeline.rpki.build --rpki-out out --previous prev --dist dist --latest latest \
+  python -m pipeline.rpki.build --rpki-out out --per-ta out-ta --previous prev --dist dist --latest latest \
       [--raw rpki-objects.tar.gz] [--rpki-client-version 9.9] [--timing sync=123]
 
 --rpki-out   rpki-client's output directory (needs `json` and `metrics`)
+--per-ta     directory with <ta>/json from offline one-TAL runs, used to tag each ASPA with its RIR(s)
 --previous   directory with the previous run's vrps.tsv.gz, aspas.json and meta.json (any may be missing)
 --dist       release assets are written here
 --latest     small files committed to the repo (manifest.json, meta.json)
@@ -86,15 +87,25 @@ def diff_vrps(old: list[rc.Vrp], new: list[rc.Vrp]) -> tuple[list[rc.Vrp], list[
 
 
 def diff_aspas(old: list[dict], new: list[dict]) -> dict:
-    o = {a["customer_asn"]: set(a["providers"]) for a in old}
-    n = {a["customer_asn"]: set(a["providers"]) for a in new}
-    added = [{"customer_asn": c, "providers": sorted(n[c])} for c in sorted(n.keys() - o.keys())]
-    removed = [{"customer_asn": c, "providers": sorted(o[c])} for c in sorted(o.keys() - n.keys())]
+    """Added / removed customers and changed provider sets. Entries carry "tas" when the input has it
+    (removed ones take it from the old run). A change of "tas" alone is not listed."""
+    o = {a["customer_asn"]: a for a in old}
+    n = {a["customer_asn"]: a for a in new}
+
+    def short(a: dict) -> dict:
+        e = {"customer_asn": a["customer_asn"], "providers": a["providers"]}
+        if "tas" in a:
+            e["tas"] = a["tas"]
+        return e
+
+    added = [short(n[c]) for c in sorted(n.keys() - o.keys())]
+    removed = [short(o[c]) for c in sorted(o.keys() - n.keys())]
     changed = []
     for c in sorted(n.keys() & o.keys()):
-        if n[c] != o[c]:
-            changed.append({"customer_asn": c, "providers": sorted(n[c]),
-                            "added_providers": sorted(n[c] - o[c]), "removed_providers": sorted(o[c] - n[c])})
+        new_p, old_p = set(n[c]["providers"]), set(o[c]["providers"])
+        if new_p != old_p:
+            changed.append({**short(n[c]), "added_providers": sorted(new_p - old_p),
+                            "removed_providers": sorted(old_p - new_p)})
     return {"added": added, "removed": removed, "changed": changed}
 
 
@@ -114,18 +125,23 @@ def sanity_problems(doc: dict, vrps: list[rc.Vrp], aspas: list[dict],
         problems.append(f"VRPs fell from {len(prev_vrps):,} to {len(vrps):,}")
     if prev_aspas and len(aspas) < MIN_SHARE_OF_PREVIOUS * len(prev_aspas):
         problems.append(f"ASPAs fell from {len(prev_aspas):,} to {len(aspas):,}")
+    untagged = sum(1 for a in aspas if "tas" in a and not a["tas"])
+    if untagged:
+        problems.append(f"{untagged:,} ASPAs have no RIR tag (a per-TAL run failed?)")
     return problems
 
 
 # ---------------------------------------------------------------------------- build
 
 def build(rpki_out: Path, previous: Path, dist: Path, latest: Path, raw: Path | None = None,
-          version: str = "", timing: dict | None = None) -> tuple[dict, dict, list[str]]:
+          version: str = "", timing: dict | None = None,
+          per_ta_dir: Path | None = None) -> tuple[dict, dict, list[str]]:
     doc = rc.load_json(rpki_out / "json")
     md = doc.get("metadata", {})
     metrics = rc.parse_metrics((rpki_out / "metrics").read_text()) if (rpki_out / "metrics").exists() else []
     vrps = rc.vrps_from(doc)
-    aspas = rc.aspas_from(doc)
+    per_ta_docs = rc.load_per_ta(per_ta_dir) if per_ta_dir else None
+    aspas = rc.aspas_from(doc, per_ta_docs)
     as_of = ist_iso(datetime.fromisoformat(md["buildtime"].replace("Z", "+00:00")))
 
     prev_vrps = read_vrps(previous / "vrps.tsv.gz") if (previous / "vrps.tsv.gz").exists() else None
@@ -166,12 +182,20 @@ def build(rpki_out: Path, previous: Path, dist: Path, latest: Path, raw: Path | 
     # --- per-RIR statistics
     ta_objects = rc.ta_object_stats(metrics)
     vrp_by_ta = Counter(v.ta for v in vrps)
+    aspa_by_ta = Counter(ta for a in aspas for ta in a.get("tas", []))
+    aspa_add_by_ta = Counter(ta for a in aspa_changes["added"] for ta in a.get("tas", []))
+    aspa_rem_by_ta = Counter(ta for a in aspa_changes["removed"] for ta in a.get("tas", []))
+    aspa_chg_by_ta = Counter(ta for a in aspa_changes["changed"] for ta in a.get("tas", []))
     vrp_v6_by_ta = Counter(v.ta for v in vrps if ":" in v.prefix)
     add_by_ta, rem_by_ta = Counter(v.ta for v in vrp_added), Counter(v.ta for v in vrp_removed)
     per_ta = {}
     for ta in rc.TAS:
         obj = ta_objects.get(ta, {})
         per_ta[ta] = {
+            "aspas": aspa_by_ta.get(ta, 0) if per_ta_docs is not None else None,
+            "aspas_added": aspa_add_by_ta.get(ta, 0),
+            "aspas_removed": aspa_rem_by_ta.get(ta, 0),
+            "aspas_changed": aspa_chg_by_ta.get(ta, 0),
             "vrps": vrp_by_ta.get(ta, 0),
             "vrps_ipv4": vrp_by_ta.get(ta, 0) - vrp_v6_by_ta.get(ta, 0),
             "vrps_ipv6": vrp_v6_by_ta.get(ta, 0),
@@ -257,13 +281,15 @@ def summary_markdown(meta: dict) -> str:
         f"| Non-functional CAs | {c['nonfunctional_cas']:,} |",
         f"| Sanity | {'✅ ok' if meta['sanity']['ok'] else '❌ ' + '; '.join(meta['sanity']['problems'])} |",
         f"| Timing (s) | {', '.join(f'{k}: {v}' for k, v in meta['timing_seconds'].items()) or '-'} |",
-        "", "| RIR | VRPs (v4 / v6) | +/− | ROAs | ASPA objects | Certificates |", "|---|---|---|---|---|---|",
+        "", "| RIR | VRPs (v4 / v6) | VRP +/− | ASPAs (+/−/~) | ROAs | Certificates |", "|---|---|---|---|---|---|",
     ]
     for ta, s in meta["per_ta"].items():
         o = s["objects"]
         lines.append(f"| {ta} | {s['vrps']:,} ({s['vrps_ipv4']:,} / {s['vrps_ipv6']:,}) | "
-                     f"+{s['vrps_added']:,} −{s['vrps_removed']:,} | {o.get('roa_valid', 0):,} | "
-                     f"{o.get('aspa_valid', 0):,} | {o.get('cert_valid', 0):,} |")
+                     f"+{s['vrps_added']:,} −{s['vrps_removed']:,} | "
+                     f"{s['aspas'] if s['aspas'] is not None else o.get('aspa_valid', 0):,} "
+                     f"(+{s['aspas_added']} −{s['aspas_removed']} ~{s['aspas_changed']}) | "
+                     f"{o.get('roa_valid', 0):,} | {o.get('cert_valid', 0):,} |")
     return "\n".join(lines) + "\n"
 
 
@@ -282,12 +308,13 @@ def main() -> None:
     ap.add_argument("--dist", type=Path, default=Path("dist"))
     ap.add_argument("--latest", type=Path, default=Path("latest"))
     ap.add_argument("--raw", type=Path)
+    ap.add_argument("--per-ta", type=Path, help="directory of offline one-TAL runs (<ta>/json)")
     ap.add_argument("--rpki-client-version", default="")
     ap.add_argument("--timing", nargs="*", default=[], help="name=seconds pairs")
     args = ap.parse_args()
 
     _, meta, problems = build(args.rpki_out, args.previous, args.dist, args.latest, args.raw,
-                              args.rpki_client_version, _parse_timing(args.timing))
+                              args.rpki_client_version, _parse_timing(args.timing), args.per_ta)
     md = summary_markdown(meta)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a") as f:

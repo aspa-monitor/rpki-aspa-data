@@ -3,6 +3,7 @@ __pycache__/
 .DS_Store
 cache/
 out/
+out-ta/
 prev/
 dist/
 rpki-client.log

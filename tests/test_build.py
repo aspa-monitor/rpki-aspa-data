@@ -57,6 +57,35 @@ class TestParse(unittest.TestCase):
                                               {"customer_asn": 65002, "providers": [1, 3], "expires": 5}])
 
 
+class TestRirTags(unittest.TestCase):
+    MERGED = _doc([], [{"customer_asid": 65001, "expires": 5, "providers": [1, 2]},
+                       {"customer_asid": 65002, "expires": 5, "providers": [3]}])
+
+    def test_single_and_multi_ta(self):
+        per_ta = {"ripe": {"aspas": [{"customer_asid": 65001, "expires": 5, "providers": [1]},
+                                     {"customer_asid": 65002, "expires": 5, "providers": [3]}]},
+                  "apnic": {"aspas": [{"customer_asid": 65001, "expires": 5, "providers": [2]}]}}
+        a = rc.aspas_from(self.MERGED, per_ta)
+        self.assertEqual(a[0], {"customer_asn": 65001, "providers": [1, 2], "tas": ["apnic", "ripe"],
+                                "providers_by_ta": {"apnic": [2], "ripe": [1]}, "expires": 5})
+        self.assertEqual(a[1], {"customer_asn": 65002, "providers": [3], "tas": ["ripe"], "expires": 5})
+
+    def test_no_per_ta_means_no_field(self):
+        self.assertNotIn("tas", rc.aspas_from(self.MERGED)[0])
+
+    def test_untagged_fails_sanity(self):
+        aspas = rc.aspas_from(self.MERGED, {"ripe": {"aspas": [{"customer_asid": 65002, "expires": 5, "providers": [3]}]}})
+        self.assertIn("1 ASPAs have no RIR tag (a per-TAL run failed?)",
+                      build.sanity_problems(_doc(_roas(), []), rc.vrps_from(_doc(_roas(), [])), aspas, None, None))
+
+    def test_load_per_ta(self):
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "ripe").mkdir()
+        (tmp / "ripe" / "json").write_text(json.dumps({"aspas": []}))
+        (tmp / "arin").mkdir()  # a run that wrote nothing is left out
+        self.assertEqual(rc.load_per_ta(tmp), {"ripe": {"aspas": []}})
+
+
 class TestDiff(unittest.TestCase):
     def test_vrp_expiry_change_is_not_a_change(self):
         a = rc.Vrp(1, "10.0.0.0/8", 8, "ripe", 100)
@@ -64,6 +93,16 @@ class TestDiff(unittest.TestCase):
         c = rc.Vrp(2, "10.0.0.0/8", 8, "ripe", 200)
         self.assertEqual(build.diff_vrps([a], [b, c]), ([c], []))
         self.assertEqual(build.diff_vrps([a, c], [b]), ([], [c]))
+
+    def test_aspa_diff_carries_tas(self):
+        old = [{"customer_asn": 2, "providers": [20], "tas": ["arin"]}]
+        new = [{"customer_asn": 2, "providers": [20, 21], "tas": ["arin"]},
+               {"customer_asn": 3, "providers": [30], "tas": ["ripe"]}]
+        d = build.diff_aspas(old, new)
+        self.assertEqual(d["added"], [{"customer_asn": 3, "providers": [30], "tas": ["ripe"]}])
+        self.assertEqual(d["changed"], [{"customer_asn": 2, "providers": [20, 21], "tas": ["arin"],
+                                         "added_providers": [21], "removed_providers": []}])
+        self.assertEqual(build.diff_aspas(new, old)["removed"], [{"customer_asn": 3, "providers": [30], "tas": ["ripe"]}])
 
     def test_aspa_diff(self):
         old = [{"customer_asn": 1, "providers": [10, 11]}, {"customer_asn": 2, "providers": [20]}]

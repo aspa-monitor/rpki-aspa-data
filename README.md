@@ -50,17 +50,20 @@ check it. A run that fails the sanity check (below) publishes nothing, so `lates
 
 ## Files
 - `aspas.json`: validated ASPA payloads, one per customer AS:
-  `{"schema_version": 1, "as_of": "…+05:30", "count": N, "aspas": [{"customer_asn": 64500, "providers": [64501, 64502], "expires": 1795000000}, …]}`,
-  sorted by `customer_asn`, providers sorted. rpki-client merges ASPA objects of the same customer across trust
-  anchors, so an entry has no `ta`; per-RIR ASPA object counts are in `meta.json`.
+  `{"schema_version": 1, "as_of": "…+05:30", "count": N, "aspas": [{"customer_asn": 64500, "providers": [64501, 64502], "tas": ["ripe"], "expires": 1795000000}, …]}`,
+  sorted by `customer_asn`, providers sorted. `tas` lists the RIR trust anchor(s) the customer's ASPA objects are
+  below (`afrinic`, `apnic`, `arin`, `lacnic`, `ripe`), always a list. rpki-client merges the ASPAs of one customer
+  across trust anchors, so `providers` is the union; when a customer has ASPAs under more than one RIR the entry also
+  has `providers_by_ta` (e.g. `{"apnic": [2], "ripe": [1]}`). The tags come from validating the same cache once per
+  TAL offline at the same evaluation time, so they match the merged list exactly.
 - `vrps.tsv.gz`: validated ROA payloads with a header row: `asn, prefix, max_length, ta, expires`. Sorted IPv4 first,
   then by address, prefix length, max length, ASN. The same VRP from two trust anchors is two rows.
 - `changes.json`: what changed since the previous published run (`previous_as_of`):
-  `aspas.added` / `aspas.removed` (`customer_asn`, `providers`), `aspas.changed` (`providers`, `added_providers`,
-  `removed_providers`), `vrps.added` / `vrps.removed` (`asn, prefix, max_length, ta`). A VRP whose only change is its
+  `aspas.added` / `aspas.removed` (`customer_asn`, `providers`, `tas`), `aspas.changed` (`providers`, `tas`,
+  `added_providers`, `removed_providers`), `vrps.added` / `vrps.removed` (`asn, prefix, max_length, ta`). A VRP whose only change is its
   expiry time is not listed. `baseline: true` means there was no previous run to compare with (lists are empty).
-- `meta.json`: run summary: validator version and time, totals, change counts, `per_ta` (VRPs by RIR and
-  address family, VRPs added / removed per RIR, and rpki-client's per-RIR object counts such as `roa_valid`,
+- `meta.json`: run summary: validator version and time, totals, change counts, `per_ta` (ASPAs per RIR with
+  added / removed / changed, VRPs by RIR and address family, VRPs added / removed per RIR, and rpki-client's per-RIR object counts such as `roa_valid`,
   `aspa_valid`, `cert_valid`, `cert_non_functional`, `manifest_failed_parse`), publication-point sync results
   (`repositories`, `failed_repositories`), the sanity result and step timings.
 - `rpki-client.json.gz`: rpki-client's own JSON output, unchanged (includes BGPsec router keys and the list of
@@ -77,7 +80,8 @@ are Unix seconds, and `rpki-client.json.gz` is rpki-client's original output (it
 Before anything is published the run is rejected (exit code 2, nothing uploaded, `latest` keeps the previous run) if:
 - a TAL could not be loaded, or
 - any of the five RIRs produced no VRPs, or
-- the number of VRPs or ASPAs fell below 90% of the previous run.
+- the number of VRPs or ASPAs fell below 90% of the previous run, or
+- an ASPA could not be tagged with its RIR (a per-TAL run failed).
 
 A broken sync looks like a mass withdrawal, which would make aspa-validation report false invalids.
 
@@ -92,9 +96,10 @@ backup, and `concurrency: rpki-snapshot` keeps two runs from overlapping.
 3. Restore the rpki-client cache from the previous run (skipped with the `fresh` input).
 4. Download the previous `latest` `vrps.tsv.gz` and `aspas.json` for the change log.
 5. Run rpki-client against the five TALs (`-s 2100`: stops after 35 minutes).
-6. Save the cache, package the raw objects, build the data files (`python -m pipeline.rpki.build`), run the sanity
+6. Validate the cache again once per TAL, offline and in parallel, to tag each ASPA with its RIR.
+7. Save the cache, package the raw objects, build the data files (`python -m pipeline.rpki.build`), run the sanity
    check.
-7. Create the snapshot release, update `latest`, commit `latest/`, delete snapshots older than 7 days and old
+8. Create the snapshot release, update `latest`, commit `latest/`, delete snapshots older than 7 days and old
    caches.
 
 On the GitHub runner a cold sync of all five RIRs takes about 2–3 minutes and the whole run about 6 (plus

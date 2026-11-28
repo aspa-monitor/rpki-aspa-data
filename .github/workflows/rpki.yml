@@ -88,6 +88,24 @@ jobs:
           tail -n 20 rpki-client.log
           test -s out/json || { echo "rpki-client wrote no output (exit ${rc:-0})"; exit 1; }
 
+      - name: Tag ASPAs by RIR (offline re-validation per TAL)
+        id: tagta
+        run: |
+          # rpki-client merges ASPAs across trust anchors, so validate the same cache once per TAL, offline (-n: no
+          # network, no cache cleanup) at the same evaluation time (-P) as the main run. Each output lists only
+          # the ASPAs below that RIR.
+          start=$(date +%s)
+          buildtime=$(python -c 'import json;print(json.load(open("out/json"))["metadata"]["buildtime"])')
+          when=$(date -d "$buildtime" +%s)
+          pids=()
+          for t in config/tals/*.tal; do
+            ta=$(basename "$t" .tal); mkdir -p "out-ta/$ta"
+            ~/rpki-client/sbin/rpki-client -n -j -P "$when" -d "$PWD/cache" -t "$t" "$PWD/out-ta/$ta" 2> "out-ta/$ta.log" &
+            pids+=($!)
+          done
+          for p in "${pids[@]}"; do wait "$p" || echo "an offline run exited non-zero (checked by the sanity step)"; done
+          echo "tag_seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+
       - name: Save RPKI cache
         if: always() && steps.sync.outcome == 'success'
         uses: actions/cache/save@v4
@@ -124,9 +142,9 @@ jobs:
       - name: Build data files, change log and stats
         id: build
         run: |
-          python -m pipeline.rpki.build --rpki-out out --previous prev --dist dist --latest latest \
+          python -m pipeline.rpki.build --rpki-out out --per-ta out-ta --previous prev --dist dist --latest latest \
             --raw dist/rpki-objects.tar.gz --rpki-client-version "$RPKI_CLIENT_VERSION" \
-            --timing sync=${{ steps.sync.outputs.sync_seconds }} raw_tar=${{ steps.raw.outputs.raw_seconds }}
+            --timing sync=${{ steps.sync.outputs.sync_seconds }} ta_tags=${{ steps.tagta.outputs.tag_seconds }} raw_tar=${{ steps.raw.outputs.raw_seconds }}
 
       - name: Publish releases
         env:
