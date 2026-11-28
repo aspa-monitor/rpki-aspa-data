@@ -27,7 +27,7 @@ env:
 
 jobs:
   snapshot:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04    # pinned: 26.04 has no libretls-dev, which rpki-client needs
     timeout-minutes: 50     # a cold sync of all five RIRs takes ~15-25 min; warm runs a few minutes
     steps:
       - uses: actions/checkout@v4

@@ -3,7 +3,7 @@
 #
 #   scripts/build-rpki-client.sh <install-prefix>
 #
-# Ubuntu 24.04 ships rpki-client 9.0, which is too old for the current ASPA profile, so the
+# Ubuntu 24.04 (the runner image, pinned for libretls-dev) ships rpki-client 9.0, which is too old, so the
 # workflow builds the version below from source (about a minute) and caches the result.
 # To upgrade: change VERSION and SHA256 (from https://ftp.openbsd.org/pub/OpenBSD/rpki-client/SHA256),
 # and copy the new release's *.tal and *.constraints into config/tals/ if they changed.
