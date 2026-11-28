@@ -5,7 +5,8 @@
 #
 # rpki-client needs libtls (LibreSSL or libretls). Ubuntu 24.04 and 26.04 package neither, and their own
 # rpki-client packages are older, so the workflow builds both from source (a few minutes) and caches the result.
-# LibreSSL is built static and installed under <install-prefix>/libressl, so nothing on the system changes.
+# LibreSSL is installed under <install-prefix>/libressl (found at run time through an rpath), so nothing on the
+# system changes.
 # To upgrade: change the VERSION / SHA256 pairs (from https://ftp.openbsd.org/pub/OpenBSD/rpki-client/SHA256 and
 # https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/SHA256), and copy the new release's *.tal and *.constraints into
 # config/tals/ if they changed.
@@ -32,7 +33,7 @@ fetch "$MIRROR/LibreSSL/libressl-${LIBRESSL_VERSION}.tar.gz" "$LIBRESSL_SHA256" 
 tar xzf libressl.tar.gz
 (
   cd "libressl-${LIBRESSL_VERSION}"
-  ./configure --prefix="$PREFIX/libressl" --disable-shared --enable-static >/dev/null
+  ./configure --prefix="$PREFIX/libressl" >/dev/null
   make -j"$JOBS" >/dev/null
   make install >/dev/null
 )
@@ -42,8 +43,10 @@ tar xzf rpki-client.tar.gz
 cd "rpki-client-${RPKI_CLIENT_VERSION}"
 L="$PREFIX/libressl"
 ./configure --prefix="$PREFIX" --with-rsync=rsync --with-user="$(id -un)" \
-  --with-openssl-cflags="-I$L/include" --with-openssl-ldflags="-L$L/lib -lcrypto -lpthread" \
-  --with-libtls-cflags="-I$L/include" --with-libtls-ldflags="-L$L/lib -ltls -lssl -lcrypto -lpthread" >/dev/null
+  --with-openssl-cflags="-I$L/include" --with-openssl-ldflags="-L$L/lib -Wl,-rpath,$L/lib -lcrypto" \
+  --with-libtls-cflags="-I$L/include" --with-libtls-ldflags="-L$L/lib -Wl,-rpath,$L/lib -ltls -lssl -lcrypto" \
+  >/dev/null || { tail -n 40 config.log; exit 1; }
 make -j"$JOBS" >/dev/null
 make install >/dev/null
 "$PREFIX/sbin/rpki-client" -V
+ldd "$PREFIX/sbin/rpki-client" | grep -E 'ssl|crypto|tls' 
