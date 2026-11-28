@@ -1,0 +1,185 @@
+name: RPKI snapshot
+
+on:
+  schedule:
+    - cron: "30 * * * *"   # GitHub cron is always UTC: :30 UTC = :00 IST, hourly (backup; the aspa-scheduler Worker also starts it)
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: "Ignore the saved RPKI cache and sync every repository from scratch"
+        type: boolean
+        default: false
+
+concurrency:
+  group: rpki-snapshot     # never two runs writing the cache at once
+  cancel-in-progress: false
+
+permissions:
+  contents: write          # releases + commit latest/
+  actions: write           # prune old caches
+
+env:
+  TZ: Asia/Kolkata         # every time shown in logs, tags and messages is IST
+  RETENTION_DAYS: 7        # timestamped snapshot releases older than this are deleted
+  KEEP_CACHES: 2
+  RPKI_CLIENT_VERSION: "9.9"   # must match scripts/build-rpki-client.sh
+  LATEST_URL: https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50     # a cold sync of all five RIRs takes ~15-25 min; warm runs a few minutes
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run tests
+        run: python -m unittest discover -s tests -t .
+
+      - name: Restore rpki-client binary
+        id: bin
+        uses: actions/cache@v4
+        with:
+          path: ~/rpki-client
+          key: rpki-client-bin-${{ env.RPKI_CLIENT_VERSION }}-${{ runner.os }}-${{ hashFiles('scripts/build-rpki-client.sh') }}
+
+      - name: Install build and runtime dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rsync libssl-dev libexpat1-dev zlib1g-dev pkg-config >/dev/null
+
+      - name: Build rpki-client
+        if: steps.bin.outputs.cache-hit != 'true'
+        run: scripts/build-rpki-client.sh ~/rpki-client
+
+      - name: Restore RPKI cache
+        if: ${{ !inputs.fresh }}
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: rpki-cache-${{ github.run_id }}
+          restore-keys: rpki-cache-
+
+      - name: Fetch previous published run (for the change log)
+        run: |
+          mkdir -p prev
+          for f in vrps.tsv.gz aspas.json; do
+            curl -sSfL --retry 3 -o "prev/$f" "$LATEST_URL/$f" || { echo "no previous $f"; rm -f "prev/$f"; }
+          done
+
+      - name: Run rpki-client (all five RIR trust anchors)
+        id: sync
+        run: |
+          mkdir -p cache out
+          start=$(date +%s)
+          tals=(); for t in config/tals/*.tal; do tals+=(-t "$t"); done
+          # -j json, -c csv, -m metrics; -s: give up after 35 min so there is time to publish
+          ~/rpki-client/sbin/rpki-client -jcm -v -p 4 -s 2100 -d "$PWD/cache" "${tals[@]}" "$PWD/out" 2> rpki-client.log || rc=$?
+          echo "sync_seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+          grep -c . rpki-client.log | xargs echo "rpki-client log lines:"
+          tail -n 20 rpki-client.log
+          test -s out/json || { echo "rpki-client wrote no output (exit ${rc:-0})"; exit 1; }
+
+      - name: Save RPKI cache
+        if: always() && steps.sync.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: rpki-cache-${{ github.run_id }}
+
+      - name: Decide snapshot tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          buildtime=$(python -c 'import json;print(json.load(open("out/json"))["metadata"]["buildtime"])')
+          echo "tag=snapshot-$(date -d "$buildtime" +%Y%m%d-%H%M)-IST" >> "$GITHUB_OUTPUT"
+          echo "as_of_text=$(date -d "$buildtime" '+%Y-%m-%d %H:%M IST')" >> "$GITHUB_OUTPUT"
+          today=$(date -d "$buildtime" +%Y%m%d)
+          # Raw signed objects (~1 GB) go into "latest" every hour but into only the first snapshot of each IST day.
+          if gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep -q "^snapshot-${today}-"; then
+            echo "daily_raw=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "daily_raw=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package raw signed objects
+        id: raw
+        run: |
+          start=$(date +%s)
+          mkdir -p dist
+          # Validated objects only: skip rpki-client's RRDP/rsync working copies (.rrdp, .rsync) and the TA cache.
+          tar -C cache --exclude=./.rrdp --exclude=./.rsync --exclude=./.ta -cf - . | gzip -6 > dist/rpki-objects.tar.gz
+          ls -la dist/rpki-objects.tar.gz
+          echo "raw_seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+
+      - name: Build data files, change log and stats
+        id: build
+        run: |
+          python -m pipeline.rpki.build --rpki-out out --previous prev --dist dist --latest latest \
+            --raw dist/rpki-objects.tar.gz --rpki-client-version "$RPKI_CLIENT_VERSION" \
+            --timing sync=${{ steps.sync.outputs.sync_seconds }} raw_tar=${{ steps.raw.outputs.raw_seconds }}
+
+      - name: Publish releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          AS_OF: ${{ steps.tag.outputs.as_of_text }}
+          DAILY_RAW: ${{ steps.tag.outputs.daily_raw }}
+        run: |
+          notes="RPKI snapshot (rpki-client ${RPKI_CLIENT_VERSION}, all five RIR trust anchors) as of ${AS_OF}. See manifest.json for files and checksums, changes.json for what changed since the previous run."
+          # Timestamped release every hour. Raw objects only in the first one of each day.
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            assets=(dist/manifest.json dist/meta.json dist/vrps.tsv.gz dist/aspas.json dist/changes.json dist/rpki-client.json.gz)
+            if [[ "$DAILY_RAW" == "true" ]]; then assets+=(dist/rpki-objects.tar.gz); fi
+            gh release create "$TAG" "${assets[@]}" --title "$TAG" --notes "$notes" --latest=false
+          fi
+          # Rolling "latest" release, overwritten every run
+          if ! gh release view latest >/dev/null 2>&1; then
+            gh release create latest --title "latest" --notes "$notes" --latest
+          fi
+          gh release edit latest --notes "$notes"
+          gh release upload latest dist/* --clobber
+
+      - name: Commit latest/ metadata
+        env:
+          AS_OF: ${{ steps.tag.outputs.as_of_text }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -a latest "$RUNNER_TEMP/latest"
+          git fetch -q origin main && git reset -q --hard origin/main
+          rm -rf latest && cp -a "$RUNNER_TEMP/latest" latest
+          git add -A latest
+          if ! git diff --cached --quiet; then
+            git commit -m "rpki snapshot ${AS_OF}"
+            git push origin HEAD:main
+          fi
+
+      - name: Prune old releases and caches
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cutoff=$(date -d "-${RETENTION_DAYS} days" +%Y%m%d-%H%M)
+          gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep '^snapshot-' | while read -r tag; do
+            stamp=${tag#snapshot-}; stamp=${stamp%-IST}
+            if [[ "$stamp" < "$cutoff" ]]; then
+              echo "deleting $tag"; gh release delete "$tag" --cleanup-tag --yes
+            fi
+          done
+          gh cache list --key rpki-cache- --sort created_at --order desc --limit 100 --json id --jq '.[].id' \
+            | tail -n +$((KEEP_CACHES + 1)) | xargs -r -n1 gh cache delete
+
+      - name: Upload run artifact (debugging)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpki-${{ github.run_id }}
+          path: |
+            dist/manifest.json
+            dist/meta.json
+            rpki-client.log
+          retention-days: 7
+          if-no-files-found: ignore

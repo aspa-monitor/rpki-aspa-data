@@ -1,0 +1,112 @@
+# rpki-aspa-data
+
+Hourly validated RPKI data (ASPA and ROA payloads) from all five Regional Internet Registries, published as
+GitHub Releases. Part of the ASPA validation project:
+
+| Repo | Role |
+|---|---|
+| ris-routing-data | RIS / RouteViews table dumps + updates → routes / paths / adjacency |
+| **rpki-aspa-data** (this) | Validated RPKI: ASPA objects, VRPs, hourly change log |
+| aspa-validation | Combines both, finds ASPA invalids |
+| aspa-monitor.github.io | The web portal |
+
+## Where the data comes from
+Every hour a GitHub Actions run starts [rpki-client](https://www.rpki-client.org/) (OpenBSD, version pinned in
+`scripts/build-rpki-client.sh`) with the five RIR trust anchors in `config/tals/`:
+
+| TAL | Registry |
+|---|---|
+| `afrinic` | AFRINIC |
+| `apnic` | APNIC |
+| `arin` | ARIN |
+| `lacnic` | LACNIC |
+| `ripe` | RIPE NCC |
+
+rpki-client downloads every publication point below them (RRDP, with rsync as fallback), checks every
+certificate, manifest, CRL and signed object, and writes the validated payloads. Its cache is kept between runs
+(GitHub Actions cache), so a normal run only fetches what changed. The `.tal` and `.constraints` files are the
+ones shipped with that rpki-client release.
+
+We do not use anyone else's validated output: everything is validated from the trust anchors in this run.
+
+## Getting the data
+Latest run (always overwritten):
+```
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/manifest.json
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/aspas.json
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/vrps.tsv.gz
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/changes.json
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/meta.json
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/rpki-client.json.gz
+https://github.com/aspa-monitor/rpki-aspa-data/releases/download/latest/rpki-objects.tar.gz
+```
+Every hourly run is also kept as a timestamped release `snapshot-YYYYMMDD-HHMM-IST` for 7 days.
+The large raw-object tarball (`rpki-objects.tar.gz`) is in `latest` every hour but only in the **first snapshot of
+each IST day**, so 7 days of history stay small. `latest/` in this repo holds the newest `manifest.json` and
+`meta.json`.
+
+`manifest.json` lists every asset with size and SHA-256 and carries `schema_version` (currently `1`). Consumers must
+check it. A run that fails the sanity check (below) publishes nothing, so `latest` always holds the last good run.
+
+## Files
+- `aspas.json`: validated ASPA payloads, one per customer AS:
+  `{"schema_version": 1, "as_of": "…+05:30", "count": N, "aspas": [{"customer_asn": 64500, "providers": [64501, 64502], "expires": 1795000000}, …]}`,
+  sorted by `customer_asn`, providers sorted. rpki-client merges ASPA objects of the same customer across trust
+  anchors, so an entry has no `ta`; per-RIR ASPA object counts are in `meta.json`.
+- `vrps.tsv.gz`: validated ROA payloads with a header row: `asn, prefix, max_length, ta, expires`. Sorted IPv4 first,
+  then by address, prefix length, max length, ASN. The same VRP from two trust anchors is two rows.
+- `changes.json`: what changed since the previous published run (`previous_as_of`):
+  `aspas.added` / `aspas.removed` (`customer_asn`, `providers`), `aspas.changed` (`providers`, `added_providers`,
+  `removed_providers`), `vrps.added` / `vrps.removed` (`asn, prefix, max_length, ta`). A VRP whose only change is its
+  expiry time is not listed. `baseline: true` means there was no previous run to compare with (lists are empty).
+- `meta.json`: run summary: validator version and time, totals, change counts, `per_ta` (VRPs by RIR and
+  address family, VRPs added / removed per RIR, and rpki-client's per-RIR object counts such as `roa_valid`,
+  `aspa_valid`, `cert_valid`, `cert_non_functional`, `manifest_failed_parse`), publication-point sync results
+  (`repositories`, `failed_repositories`), the sanity result and step timings.
+- `rpki-client.json.gz`: rpki-client's own JSON output, unchanged (includes BGPsec router keys and the list of
+  non-functional CAs).
+- `rpki-objects.tar.gz`: the validated signed objects (certificates, manifests, CRLs, ROAs, ASPAs, …) as rpki-client
+  keeps them, one directory per repository host. rpki-client's RRDP / rsync working copies are left out.
+
+**Times:** every time in `manifest.json`, `meta.json`, `aspas.json`, `changes.json`, release names and logs is
+**IST** (UTC+05:30), written as ISO 8601 with the offset, e.g. `2026-11-28T11:00:00+05:30`. Parse it with the
+offset; do not compare the text. `as_of` is when rpki-client finished validating. Exceptions: the `expires` values
+are Unix seconds, and `rpki-client.json.gz` is rpki-client's original output (its `buildtime` is UTC).
+
+## Sanity check
+Before anything is published the run is rejected (exit code 2, nothing uploaded, `latest` keeps the previous run) if:
+- a TAL could not be loaded, or
+- any of the five RIRs produced no VRPs, or
+- the number of VRPs or ASPAs fell below 90% of the previous run.
+
+A broken sync looks like a mass withdrawal, which would make aspa-validation report false invalids.
+
+## How a run works (hourly, `:00` IST)
+The aspa-scheduler Worker starts `rpki.yml` at `:00` IST; the workflow's own GitHub cron (`30 * * * *` UTC) is a
+backup, and `concurrency: rpki-snapshot` keeps two runs from overlapping.
+
+1. Run the unit tests.
+2. Restore (or build, once per version) the rpki-client binary.
+3. Restore the rpki-client cache from the previous run (skipped with the `fresh` input).
+4. Download the previous `latest` `vrps.tsv.gz` and `aspas.json` for the change log.
+5. Run rpki-client against the five TALs (`-s 2100`: stops after 35 minutes).
+6. Save the cache, package the raw objects, build the data files (`python -m pipeline.rpki.build`), run the sanity
+   check.
+7. Create the snapshot release, update `latest`, commit `latest/`, delete snapshots older than 7 days and old
+   caches.
+
+A cold run (empty cache) takes about 15–25 minutes; a warm run a few minutes.
+
+## Running locally
+Needs Python 3.11+ (standard library only) and rpki-client (`brew install rpki-client` on macOS, or
+`scripts/build-rpki-client.sh <prefix>` on Linux).
+```
+mkdir -p cache out
+rpki-client -jcm -v -d "$PWD/cache" $(for t in config/tals/*.tal; do printf -- '-t %s ' "$t"; done) "$PWD/out"
+python -m pipeline.rpki.build --rpki-out out --previous prev --dist dist --latest latest
+python -m unittest discover -s tests -t .
+```
+
+## Licence of the data
+The data is the RIRs' public RPKI repository content, validated by rpki-client. Check each RIR's relying-party
+terms before redistributing it further.
