@@ -85,13 +85,22 @@ are Unix seconds, and `rpki-client.json.gz` is rpki-client's original output (it
 ## ASPA history
 `aspa-history.json.gz` combines two sources:
 - **Back-fill (once):** weekly samples (Mondays, the first snapshot of the day) of the
-  [rpkiviews.org](https://www.rpkiviews.org/) archive, `josephine` vantage point, from January 2023. Each snapshot tarball
+  [rpkiviews.org](https://www.rpkiviews.org/) archive, `josephine` vantage point, from January 2022. When a Monday has no
+  snapshot, the next day of that week that has one is used. Each snapshot tarball
   is streamed, checked against the archive's `SHA256` file, and only its `output/rpki-client.json` is kept. That
   node's own rpki-client output is used as is: snapshots from before 2024 use an older ASPA profile that today's
   rpki-client no longer accepts, so re-validating them would lose them. The extracted samples are kept as the
   `aspa-history-samples.tar.gz` asset of the `history-backfill` release (workflow `history-backfill.yml`, run by hand),
   so the archive is downloaded only once. Thanks to rpkiviews.org (Job Snijders) for running the archive.
 - **Hourly (from then on):** each `rpki.yml` run adds its own `aspas.json` as a new observation.
+
+**July 2023 profile change:** rpki-client moved to the ASPA profile without per-address-family provider sets and
+stopped accepting old-format objects; the archive drops from 92 ASPAs (2023-07-10) to 1 (2023-07-17) and operators
+re-issued them over the following months. A customer that disappears between 2023-07-11 and 2023-12-31 and comes back
+by 2024-06-30 is kept as **one continuous ASPA** (if its providers differ on return, that is recorded as a provider
+change). A customer missing from a single weekly sample and back with the same providers a week later is also
+bridged (sampling noise). Each bridged entry has `bridged: [{kind: "profile_reissue" | "one_sample_gap",
+missing_from, back_at}]`, and the back-fill source records the total.
 
 **Precision:** a change is listed with `at` (the first observation that shows it) and `after` (the observation before;
 `null` for the first one). It happened in that window: up to a week for back-filled history, about an hour for hourly

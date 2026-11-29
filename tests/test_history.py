@@ -29,6 +29,42 @@ class TestNormalise(unittest.TestCase):
         self.assertEqual(h.snapshot_time(idx["20230601"][0]).isoformat(), "2023-06-01T00:05:31+00:00")
 
 
+class TestBridge(unittest.TestCase):
+    def _hist(self, times, states):
+        hist = h.empty_history()
+        for t, st in zip(times, states):
+            h.observe(hist, t, st)
+        return hist
+
+    def test_profile_reissue_same_providers_bridged(self):
+        T = ["2023-07-10T05:30:00+05:30", "2023-07-17T05:30:00+05:30", "2023-11-06T05:30:00+05:30"]
+        hist = self._hist(T, [{1: [10], 2: [20]}, {}, {1: [10], 2: [21]}])
+        self.assertEqual(h.bridge(hist, T), 2)
+        c1, c2 = hist["customers"]["1"], hist["customers"]["2"]
+        self.assertEqual(c1["changes"], [{"at": T[0], "after": None, "providers": [10]}])
+        self.assertEqual((c1["last_change"], c1["present"]), (T[0], True))
+        self.assertEqual(c1["bridged"], [{"kind": "profile_reissue", "missing_from": T[1], "back_at": T[2]}])
+        # came back with other providers: still one ASPA, the re-issue is a provider change
+        self.assertEqual(c2["changes"], [{"at": T[0], "after": None, "providers": [20]},
+                                         {"at": T[2], "after": T[0], "providers": [21]}])
+        self.assertEqual((c2["last_change"], c2["present"], c2["bridged"][0]["kind"]), (T[2], True, "profile_reissue"))
+
+    def test_one_sample_gap_bridged_two_samples_kept(self):
+        T = ["2023-02-20T05:30:00+05:30", "2023-02-27T05:30:00+05:30", "2023-03-06T05:30:00+05:30",
+             "2025-03-03T05:30:00+05:30", "2025-03-10T05:30:00+05:30", "2025-03-17T05:30:00+05:30"]
+        hist = self._hist(T, [{1: [10]}, {}, {1: [10]}, {1: [10]}, {}, {}])
+        h.observe(hist, "2025-03-24T05:30:00+05:30", {1: [10]})
+        self.assertEqual(h.bridge(hist, T + ["2025-03-24T05:30:00+05:30"]), 1)
+        c = hist["customers"]["1"]
+        self.assertEqual(c["bridged"][0]["kind"], "one_sample_gap")
+        self.assertEqual([x.get("removed", False) for x in c["changes"]], [False, True, False])  # 2-week gap stays
+
+    def test_late_return_not_bridged(self):
+        T = ["2023-07-10T05:30:00+05:30", "2023-07-17T05:30:00+05:30", "2025-01-06T05:30:00+05:30"]
+        hist = self._hist(T, [{1: [10]}, {}, {1: [10]}])
+        self.assertEqual(h.bridge(hist, T), 0)
+
+
 class TestPickSnapshot(unittest.TestCase):
     def test_gap_falls_back_to_next_day_in_window(self):
         from datetime import date

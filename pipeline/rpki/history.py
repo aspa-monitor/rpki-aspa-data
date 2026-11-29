@@ -246,6 +246,63 @@ def _add_source(hist: dict, src: dict) -> None:
     hist["sources"].append(src)
 
 
+# rpki-client moved to the ASPA profile without per-AFI provider sets in July 2023 and stopped accepting
+# old-format objects: the archive drops from 92 ASPAs (2023-07-10) to 1 (2023-07-17), and operators re-issued them
+# over the following months. A customer that disappears in this window and comes back with the same providers by
+# PROFILE_RETURN_BY is treated as one continuous ASPA.
+PROFILE_WINDOW = ("2023-07-11", "2023-12-31")
+PROFILE_RETURN_BY = "2024-06-30"
+
+
+def _days(a: str, b: str) -> float:
+    return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds() / 86400
+
+
+def bridge(hist: dict, sample_times: list[str]) -> int:
+    """Remove artificial remove/return pairs from back-filled history, in place. Returns how many were bridged.
+
+    A pair ({"removed"} at t1, then {"providers": ...} at t2) is bridged when
+    - t1 is in PROFILE_WINDOW and t2 <= PROFILE_RETURN_BY ("profile_reissue"); if the providers differ on return,
+      the return stays as a provider change (its "after" is the last state before the removal), or
+    - the providers are the same and t2 is the sample right after t1, at most 8 days later: missing from one
+      weekly sample ("one_sample_gap").
+    The entry keeps a note: {"kind", "missing_from": t1, "back_at": t2}.
+    """
+    nxt = {a: b for a, b in zip(sample_times, sample_times[1:])}
+    bridged = 0
+    for e in hist["customers"].values():
+        ch, out, notes, i = e["changes"], [], [], 0
+        while i < len(ch):
+            c = ch[i]
+            if c.get("removed") and out and i + 1 < len(ch) and not ch[i + 1].get("removed"):
+                t1, t2 = c["at"], ch[i + 1]["at"]
+                same = ch[i + 1]["providers"] == out[-1].get("providers")
+                if PROFILE_WINDOW[0] <= t1[:10] <= PROFILE_WINDOW[1] and t2[:10] <= PROFILE_RETURN_BY:
+                    # re-issued in the new profile: one continuous ASPA; other providers on return are a change
+                    notes.append({"kind": "profile_reissue", "missing_from": t1, "back_at": t2})
+                    bridged += 1
+                    if same:
+                        i += 2
+                    else:
+                        out.append({**ch[i + 1], "after": out[-1]["at"]})
+                        i += 2
+                    continue
+                if same and nxt.get(t1) == t2 and _days(t1, t2) <= 8:
+                    notes.append({"kind": "one_sample_gap", "missing_from": t1, "back_at": t2})
+                    bridged += 1
+                    i += 2
+                    continue
+            out.append(c)
+            i += 1
+        if notes:
+            e["changes"] = out
+            e["bridged"] = e.get("bridged", []) + notes
+            last = out[-1]
+            e["present"] = not last.get("removed")
+            e["last_change"] = last["at"]
+    return bridged
+
+
 def load_samples(samples: Path) -> list[dict]:
     recs = [json.loads(p.read_text()) for p in sorted(samples.glob("*.json"))]
     recs.sort(key=lambda r: datetime.fromisoformat(r["snapshot_time"]))
@@ -275,9 +332,15 @@ def build_from_samples(samples: Path, current: Path | None = None) -> dict:
     for r in recs:
         observe(hist, r["snapshot_time"], {int(c): p for c, p in r["aspas"].items()})
     if recs:
+        n = bridge(hist, [r["snapshot_time"] for r in recs])
         hist["sources"].append({"kind": "backfill", "archive": f"rpkiviews.org ({VANTAGE} vantage point)",
                                 "url": "https://www.rpkiviews.org/", "from": recs[0]["snapshot_time"],
-                                "to": recs[-1]["snapshot_time"], "samples": len(recs), "interval": "weekly"})
+                                "to": recs[-1]["snapshot_time"], "samples": len(recs), "interval": "weekly",
+                                "bridged": n,
+                                "note": "July 2023: rpki-client moved to the ASPA profile without per-AFI provider sets and "
+                                        "stopped accepting old-format ASPAs (92 -> 1 in the archive). Customers that came "
+                                        f"back with the same providers by {PROFILE_RETURN_BY}, and customers missing from "
+                                        "a single weekly sample, are kept as one continuous ASPA (see 'bridged')."})
     if current:
         update(hist, current)
     return finish(hist)
