@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-21T00:17:03+05:30",
-  "as_of": "2026-12-21T00:15:07+05:30",
-  "previous_as_of": "2026-12-21T00:03:52+05:30",
+  "generated_at": "2026-12-21T01:05:16+05:30",
+  "as_of": "2026-12-21T01:03:09+05:30",
+  "previous_as_of": "2026-12-21T00:15:07+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 78,
+    "elapsed_seconds": 89,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -16,16 +16,16 @@
     ]
   },
   "counts": {
-    "vrps": 1049552,
-    "vrps_unique": 1049552,
+    "vrps": 1049559,
+    "vrps_unique": 1049559,
     "aspas": 4699,
     "aspa_provider_entries": 15321,
     "bgpsec_keys": 3,
     "nonfunctional_cas": 103,
     "certificates": 56981,
-    "manifests": 56873,
-    "failed_manifests": 20,
-    "roas": 357089,
+    "manifests": 56881,
+    "failed_manifests": 28,
+    "roas": 357093,
     "failed_roas": 30,
     "invalid_roas": 0,
     "aspa_objects": 4704,
@@ -36,8 +36,8 @@
     "aspas_added": 0,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 1,
-    "vrps_removed": 4
+    "vrps_added": 18,
+    "vrps_removed": 11
   },
   "per_ta": {
     "afrinic": {
@@ -85,20 +85,20 @@
       "vrps": 305260,
       "vrps_ipv4": 207983,
       "vrps_ipv6": 97277,
-      "vrps_added": 0,
-      "vrps_removed": 0,
+      "vrps_added": 3,
+      "vrps_removed": 3,
       "objects": {
         "aspa_failed_parse": 0,
         "aspa_invalid": 0,
         "aspa_valid": 873,
         "cert_failed_parse": 0,
         "cert_non_functional": 8,
-        "cert_sync_deferred": 8,
+        "cert_sync_deferred": 7,
         "cert_valid": 13729,
         "crl_valid": 13721,
-        "manifest_failed_parse": 0,
-        "manifest_sequence_gap": 13,
-        "manifest_valid": 13721,
+        "manifest_failed_parse": 1,
+        "manifest_sequence_gap": 39,
+        "manifest_valid": 13722,
         "roa_failed_parse": 0,
         "roa_invalid": 0,
         "roa_valid": 50499,
@@ -119,10 +119,10 @@
       "aspas_added": 0,
       "aspas_removed": 0,
       "aspas_changed": 0,
-      "vrps": 281339,
-      "vrps_ipv4": 225544,
-      "vrps_ipv6": 55795,
-      "vrps_added": 1,
+      "vrps": 281343,
+      "vrps_ipv4": 225542,
+      "vrps_ipv6": 55801,
+      "vrps_added": 7,
       "vrps_removed": 3,
       "objects": {
         "aspa_failed_parse": 0,
@@ -134,19 +134,19 @@
         "cert_valid": 10682,
         "crl_valid": 10660,
         "manifest_failed_parse": 0,
-        "manifest_sequence_gap": 0,
+        "manifest_sequence_gap": 7,
         "manifest_valid": 10660,
         "roa_failed_parse": 0,
         "roa_invalid": 0,
-        "roa_valid": 190076,
+        "roa_valid": 190080,
         "router_key_valid": 0,
         "tak_valid": 0,
         "vap_overflowed": 0,
         "vap_providers_total": 2714,
         "vap_total": 861,
         "vap_unique": 861,
-        "vrp_total": 287919,
-        "vrp_unique": 281339,
+        "vrp_total": 287923,
+        "vrp_unique": 281343,
         "vsp_total": 0,
         "vsp_unique": 0
       }
@@ -193,23 +193,23 @@
       "aspas_added": 0,
       "aspas_removed": 0,
       "aspas_changed": 0,
-      "vrps": 383876,
-      "vrps_ipv4": 310700,
-      "vrps_ipv6": 73176,
-      "vrps_added": 0,
-      "vrps_removed": 1,
+      "vrps": 383879,
+      "vrps_ipv4": 310701,
+      "vrps_ipv6": 73178,
+      "vrps_added": 8,
+      "vrps_removed": 5,
       "objects": {
         "aspa_failed_parse": 0,
         "aspa_invalid": 0,
         "aspa_valid": 2547,
         "cert_failed_parse": 21,
         "cert_non_functional": 57,
-        "cert_sync_deferred": 57,
+        "cert_sync_deferred": 50,
         "cert_valid": 23760,
         "crl_valid": 23682,
-        "manifest_failed_parse": 0,
-        "manifest_sequence_gap": 1,
-        "manifest_valid": 23682,
+        "manifest_failed_parse": 7,
+        "manifest_sequence_gap": 4,
+        "manifest_valid": 23689,
         "roa_failed_parse": 1,
         "roa_invalid": 0,
         "roa_valid": 65959,
@@ -219,22 +219,22 @@
         "vap_providers_total": 9015,
         "vap_total": 2547,
         "vap_unique": 2546,
-        "vrp_total": 383918,
-        "vrp_unique": 383876,
+        "vrp_total": 383921,
+        "vrp_unique": 383879,
         "vsp_total": 0,
         "vsp_unique": 0
       }
     }
   },
   "repositories": {
-    "total": 114,
-    "synced": 112,
+    "total": 117,
+    "synced": 113,
     "synced_by_protocol": {
       "https": 4,
       "rrdp": 107,
-      "rsync": 1
+      "rsync": 2
     },
-    "failed": 2
+    "failed": 4
   },
   "failed_repositories": [
     {
@@ -242,8 +242,16 @@
       "notify": "https://byhill.denotification.xml"
     },
     {
+      "carepo": "rsync://krill.cxy.hk/repo",
+      "notify": "https://krill.cxy.hk/rrdp/notification.xml"
+    },
+    {
       "carepo": "rsync://rpki.as219412.net/repo",
       "notify": "https://rpki.as219412.net/rrdp/notification.xml"
+    },
+    {
+      "carepo": "rsync://rpki.oblock.wtf/repo",
+      "notify": "https://rpki.oblock.wtf/rrdp/notification.xml"
     }
   ],
   "sanity": {
@@ -251,9 +259,9 @@
     "problems": []
   },
   "timing_seconds": {
-    "sync": 82,
+    "sync": 94,
     "ta_tags": 52,
-    "raw_tar": 26
+    "raw_tar": 31
   },
   "history": {
     "customers_ever": 4985,
