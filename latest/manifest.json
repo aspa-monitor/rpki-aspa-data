@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-22T10:04:43+05:30",
-  "as_of": "2026-12-22T10:02:58+05:30",
-  "previous_as_of": "2026-12-22T09:03:02+05:30",
+  "generated_at": "2026-12-22T11:04:30+05:30",
+  "as_of": "2026-12-22T11:02:53+05:30",
+  "previous_as_of": "2026-12-22T10:02:58+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 78,
+    "elapsed_seconds": 55,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -16,47 +16,47 @@
     ]
   },
   "counts": {
-    "vrps": 1050647,
-    "aspas": 4712
+    "vrps": 1050673,
+    "aspas": 4713
   },
   "changes": {
-    "aspas_added": 2,
-    "aspas_removed": 2,
-    "aspas_changed": 1,
-    "vrps_added": 16,
-    "vrps_removed": 9
+    "aspas_added": 1,
+    "aspas_removed": 0,
+    "aspas_changed": 0,
+    "vrps_added": 42,
+    "vrps_removed": 16
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4599240,
-      "sha256": "88a939288db8bb937840007a74eea78b3e9b1d9836dcb3aa7fdb32b02912fe66"
+      "bytes": 4569594,
+      "sha256": "526ddbc99c84db9cd67e7b499fd2878634cd20b7c05418185f45076b54485cdb"
     },
     "aspas": {
       "asset": "aspas.json",
-      "bytes": 438868,
-      "sha256": "f362009a022abac4c4ee803ed439ffdc81dd9d334cb418f1c03ef82448d9819c"
+      "bytes": 438949,
+      "sha256": "b3e9972b5c7c02815b7a7a664340cfd1648eef27fe0b02bfc378fddf5e963f3b"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 2386,
-      "sha256": "b74658d5b5ab4e645b56218bddcdaa1adba1534276105b74197fd8997163c6d6"
+      "bytes": 4343,
+      "sha256": "8af6b034abc127555d6bfc8a2a35e2f7d2f99c167d4b21975ebdecef2b01ce4b"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5085772,
-      "sha256": "5009c9c953cb363ab5931f1fb068489d07f378633e59d73eb58ee25f18a53aef"
+      "bytes": 5053332,
+      "sha256": "777404765246bcdba6c6424c9e9f8a150af025b85b42401cb8bee02b4abe39f8"
     },
     "aspa_history": {
       "asset": "aspa-history.json.gz",
-      "bytes": 178344,
-      "sha256": "63c62639ffb2fafe0d2cc4076c63bef7473dbe7f3a7414a5123650d2d6180c9b"
+      "bytes": 178382,
+      "sha256": "df4a61e685daf6f596aa93471b495616f3bafecfbee71e51d3aef0dcd359459f"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 546349598,
-      "sha256": "b39f6239fef64a6f975d9822399c50c935dd79c28ac5402627e01dd243378bc9"
+      "bytes": 546359138,
+      "sha256": "d53f8dec35e78a2f900939f02242135f80a24fea53a9ea6661e59ae7fcdfd535"
     }
   }
 }
