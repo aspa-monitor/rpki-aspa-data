@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-28T01:04:58+05:30",
-  "as_of": "2026-12-28T01:03:11+05:30",
-  "previous_as_of": "2026-12-28T00:32:57+05:30",
+  "generated_at": "2026-12-28T02:05:15+05:30",
+  "as_of": "2026-12-28T02:03:26+05:30",
+  "previous_as_of": "2026-12-28T01:03:11+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 79,
+    "elapsed_seconds": 92,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -16,28 +16,28 @@
     ]
   },
   "counts": {
-    "vrps": 1052677,
-    "vrps_unique": 1052677,
-    "aspas": 4761,
-    "aspa_provider_entries": 15501,
+    "vrps": 1052676,
+    "vrps_unique": 1052676,
+    "aspas": 4762,
+    "aspa_provider_entries": 15503,
     "bgpsec_keys": 3,
     "nonfunctional_cas": 109,
     "certificates": 57067,
-    "manifests": 56968,
-    "failed_manifests": 35,
-    "roas": 357744,
+    "manifests": 56933,
+    "failed_manifests": 0,
+    "roas": 357749,
     "failed_roas": 55,
     "invalid_roas": 0,
-    "aspa_objects": 4766,
+    "aspa_objects": 4767,
     "failed_aspas": 0,
     "invalid_aspas": 0
   },
   "changes": {
-    "aspas_added": 0,
+    "aspas_added": 1,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 1,
-    "vrps_removed": 2
+    "vrps_added": 8,
+    "vrps_removed": 9
   },
   "per_ta": {
     "afrinic": {
@@ -78,8 +78,8 @@
       }
     },
     "apnic": {
-      "aspas": 895,
-      "aspas_added": 0,
+      "aspas": 896,
+      "aspas_added": 1,
       "aspas_removed": 0,
       "aspas_changed": 0,
       "vrps": 306971,
@@ -90,24 +90,24 @@
       "objects": {
         "aspa_failed_parse": 0,
         "aspa_invalid": 0,
-        "aspa_valid": 898,
+        "aspa_valid": 899,
         "cert_failed_parse": 0,
         "cert_non_functional": 6,
-        "cert_sync_deferred": 4,
+        "cert_sync_deferred": 6,
         "cert_valid": 13771,
         "crl_valid": 13765,
-        "manifest_failed_parse": 2,
+        "manifest_failed_parse": 0,
         "manifest_sequence_gap": 1,
-        "manifest_valid": 13767,
+        "manifest_valid": 13765,
         "roa_failed_parse": 0,
         "roa_invalid": 0,
         "roa_valid": 50617,
         "router_key_valid": 0,
         "tak_valid": 0,
         "vap_overflowed": 0,
-        "vap_providers_total": 2604,
-        "vap_total": 898,
-        "vap_unique": 895,
+        "vap_providers_total": 2606,
+        "vap_total": 899,
+        "vap_unique": 896,
         "vrp_total": 308185,
         "vrp_unique": 306971,
         "vsp_total": 0,
@@ -119,11 +119,11 @@
       "aspas_added": 0,
       "aspas_removed": 0,
       "aspas_changed": 0,
-      "vrps": 281947,
-      "vrps_ipv4": 226071,
-      "vrps_ipv6": 55876,
-      "vrps_added": 0,
-      "vrps_removed": 0,
+      "vrps": 281952,
+      "vrps_ipv4": 226079,
+      "vrps_ipv6": 55873,
+      "vrps_added": 8,
+      "vrps_removed": 3,
       "objects": {
         "aspa_failed_parse": 0,
         "aspa_invalid": 0,
@@ -134,19 +134,19 @@
         "cert_valid": 10715,
         "crl_valid": 10695,
         "manifest_failed_parse": 0,
-        "manifest_sequence_gap": 2,
+        "manifest_sequence_gap": 5,
         "manifest_valid": 10695,
         "roa_failed_parse": 0,
         "roa_invalid": 0,
-        "roa_valid": 190452,
+        "roa_valid": 190457,
         "router_key_valid": 0,
         "tak_valid": 0,
         "vap_overflowed": 0,
         "vap_providers_total": 2765,
         "vap_total": 877,
         "vap_unique": 877,
-        "vrp_total": 288527,
-        "vrp_unique": 281947,
+        "vrp_total": 288532,
+        "vrp_unique": 281952,
         "vsp_total": 0,
         "vsp_unique": 0
       }
@@ -167,12 +167,12 @@
         "aspa_valid": 434,
         "cert_failed_parse": 0,
         "cert_non_functional": 31,
-        "cert_sync_deferred": 0,
+        "cert_sync_deferred": 31,
         "cert_valid": 7301,
         "crl_valid": 7270,
-        "manifest_failed_parse": 31,
+        "manifest_failed_parse": 0,
         "manifest_sequence_gap": 0,
-        "manifest_valid": 7301,
+        "manifest_valid": 7270,
         "roa_failed_parse": 4,
         "roa_invalid": 0,
         "roa_valid": 37951,
@@ -193,23 +193,23 @@
       "aspas_added": 0,
       "aspas_removed": 0,
       "aspas_changed": 0,
-      "vrps": 384777,
-      "vrps_ipv4": 311385,
+      "vrps": 384771,
+      "vrps_ipv4": 311379,
       "vrps_ipv6": 73392,
-      "vrps_added": 1,
-      "vrps_removed": 2,
+      "vrps_added": 0,
+      "vrps_removed": 6,
       "objects": {
         "aspa_failed_parse": 0,
         "aspa_invalid": 0,
         "aspa_valid": 2557,
         "cert_failed_parse": 21,
         "cert_non_functional": 56,
-        "cert_sync_deferred": 54,
+        "cert_sync_deferred": 56,
         "cert_valid": 23756,
         "crl_valid": 23679,
-        "manifest_failed_parse": 2,
+        "manifest_failed_parse": 0,
         "manifest_sequence_gap": 2,
-        "manifest_valid": 23681,
+        "manifest_valid": 23679,
         "roa_failed_parse": 1,
         "roa_invalid": 0,
         "roa_valid": 66070,
@@ -219,28 +219,24 @@
         "vap_providers_total": 9005,
         "vap_total": 2557,
         "vap_unique": 2556,
-        "vrp_total": 384820,
-        "vrp_unique": 384777,
+        "vrp_total": 384814,
+        "vrp_unique": 384771,
         "vsp_total": 0,
         "vsp_unique": 0
       }
     }
   },
   "repositories": {
-    "total": 113,
+    "total": 112,
     "synced": 111,
     "synced_by_protocol": {
       "https": 4,
       "rrdp": 105,
       "rsync": 2
     },
-    "failed": 2
+    "failed": 1
   },
   "failed_repositories": [
-    {
-      "carepo": "rsync://krill.byhill.de/repo",
-      "notify": "https://byhill.denotification.xml"
-    },
     {
       "carepo": "rsync://rpki.as219412.net/repo",
       "notify": "https://rpki.as219412.net/rrdp/notification.xml"
@@ -251,13 +247,13 @@
     "problems": []
   },
   "timing_seconds": {
-    "sync": 84,
-    "ta_tags": 47,
+    "sync": 97,
+    "ta_tags": 48,
     "raw_tar": 25
   },
   "history": {
-    "customers_ever": 5057,
-    "present": 4761,
-    "never_changed": 3525
+    "customers_ever": 5058,
+    "present": 4762,
+    "never_changed": 3526
   }
 }
