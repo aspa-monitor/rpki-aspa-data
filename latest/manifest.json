@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T16:04:14+05:30",
-  "as_of": "2026-12-29T16:02:37+05:30",
-  "previous_as_of": "2026-12-29T15:04:16+05:30",
+  "generated_at": "2026-12-29T17:04:18+05:30",
+  "as_of": "2026-12-29T17:02:41+05:30",
+  "previous_as_of": "2026-12-29T16:02:37+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
@@ -16,47 +16,47 @@
     ]
   },
   "counts": {
-    "vrps": 1053427,
-    "aspas": 4800
+    "vrps": 1053456,
+    "aspas": 4801
   },
   "changes": {
     "aspas_added": 1,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 56,
-    "vrps_removed": 49
+    "vrps_added": 59,
+    "vrps_removed": 30
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4700466,
-      "sha256": "89710138b2ec43a84c5c467179aa71e170e50a1505180ee71837bcc1091da3be"
+      "bytes": 4671364,
+      "sha256": "8b64af7f0fe0cdcca76e7326386ec8a32f2572e270f96297457280560491eed1"
     },
     "aspas": {
       "asset": "aspas.json",
-      "bytes": 446647,
-      "sha256": "4e3b429974356e92278b0fbf8692e6039e9c751f13551e524a56adc9d4ddf73d"
+      "bytes": 446728,
+      "sha256": "4b53f40b9d6b2b3dca4f8dc4f6a48e117c934259ba1820d063517bb254afd075"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 7552,
-      "sha256": "1a8feeebb6a5da92800f3f6363252c65466b856f278b3c69ba53ac119762a10f"
+      "bytes": 6333,
+      "sha256": "b266cc911e3c05b027ac1860d192041e3adc0cfaf35cb2e694d70dc60793063f"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5205081,
-      "sha256": "2fc34fd2b059efc9a0a7e4534db621fe5e5390502a64ef55eff2ef9e8a286eed"
+      "bytes": 5168427,
+      "sha256": "b4c9fc6283a6d6b9889a0c739b295758e6ac6ee11e726587a2eea05807f2ba38"
     },
     "aspa_history": {
       "asset": "aspa-history.json.gz",
-      "bytes": 184547,
-      "sha256": "596e3202db087224a3522b97f8a4a85fcb17208361d43c5f0ab012e9dd7f2854"
+      "bytes": 184567,
+      "sha256": "b4c6abf16deb744a565920b50995acf5fb3eba9c4cd122975167a3e2caf661c2"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 546667747,
-      "sha256": "dd4a8078fa2410a778a2f2ad1ce49a57209db4682017a26e6f774fa0446d5777"
+      "bytes": 546684083,
+      "sha256": "18c4b6cd1f0badce69aaf7cc66de321da3156805d7f4af7a3fc9f5d9ff7a47de"
     }
   }
 }
