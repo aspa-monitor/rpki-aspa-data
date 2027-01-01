@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T15:05:33+05:30",
-  "as_of": "2027-01-01T15:03:17+05:30",
-  "previous_as_of": "2027-01-01T14:03:08+05:30",
+  "generated_at": "2027-01-01T16:05:34+05:30",
+  "as_of": "2027-01-01T16:03:18+05:30",
+  "previous_as_of": "2027-01-01T15:03:17+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
@@ -16,42 +16,42 @@
     ]
   },
   "counts": {
-    "vrps": 1054144,
+    "vrps": 1054143,
     "aspas": 4833
   },
   "changes": {
     "aspas_added": 0,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 12,
-    "vrps_removed": 15
+    "vrps_added": 15,
+    "vrps_removed": 16
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4706585,
-      "sha256": "cf4dfc40f2ab44d41964d3d051fb4efb04c362f7648849db13ac5610f01377ed"
+      "bytes": 4679068,
+      "sha256": "918935be2919384360846216bb139d9bf73597656b821a099784a12ac7dbdecd"
     },
     "aspas": {
       "asset": "aspas.json",
       "bytes": 449662,
-      "sha256": "b54cebba33f8ab7df97219fc9fcf76ab7611c6d5e8236157b23f4a4b83e14d2a"
+      "sha256": "551c7cc6be6084722a9a3bb4a843c8c4c023a46a1b9c4825f5c36f54b6d50641"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 2065,
-      "sha256": "29db3112527e243a8d7286820c6a38e0e729b250491e0fc1b204cf047a3ad777"
+      "bytes": 2359,
+      "sha256": "541905478c7f1367e3654b68ccb1760a6de4f5090ef212dcce3edb9ce282335a"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5209934,
-      "sha256": "1af1dd0d90ef9fe042766d6b728fdc6571d2e943896920464b9fbfa3495a10a6"
+      "bytes": 5177134,
+      "sha256": "328354d088bdb7960f46e9fd0ba6635b4822be491ee0227ae248272bdb654745"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 547746394,
-      "sha256": "b870ec6d89af257850e347f40c533aa3c87834c838427aa3b1f3e9ffb24df55a"
+      "bytes": 547837734,
+      "sha256": "d486018b5b4c4318da80fa96f70051cace7fe08229a6da22edcec5af0dad90fe"
     }
   }
 }
