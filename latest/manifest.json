@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T11:05:35+05:30",
-  "as_of": "2027-01-01T11:03:22+05:30",
-  "previous_as_of": "2027-01-01T10:03:40+05:30",
+  "generated_at": "2027-01-01T12:05:48+05:30",
+  "as_of": "2027-01-01T12:03:34+05:30",
+  "previous_as_of": "2027-01-01T11:03:22+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 90,
+    "elapsed_seconds": 105,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -23,35 +23,35 @@
     "aspas_added": 0,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 4,
+    "vrps_added": 5,
     "vrps_removed": 5
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4616261,
-      "sha256": "cfed70d30af0fe1b95df9adaadeb4a04eb32e563bf9355dd8984f5186ffcc4d9"
+      "bytes": 4564875,
+      "sha256": "b5fc340dc391a90d94a482f0255254e8fa951d22b2eb76e98407235103baa3e6"
     },
     "aspas": {
       "asset": "aspas.json",
       "bytes": 449767,
-      "sha256": "70c4814b60057ce60cfe044b49087ee3055896a0e169fe3701632bd0a974a331"
+      "sha256": "a6a2eac0aea3a4640cd511d48a1ccb3dd352d7e12c2b0b1df54349619ef5944d"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 818,
-      "sha256": "691110d0ad66e42f226b2fac75420b5c6dc4fb5a9de4c4909655b67e031053e2"
+      "bytes": 892,
+      "sha256": "b5efd239ffe0732fa9b204ecb1303df7bf2988e2bf744e3be7471ce8ce753965"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5099327,
-      "sha256": "a10082b7b38b0865b09559be82c1f7843f854072fb26c5d3b851852c2a4bdd0f"
+      "bytes": 5043027,
+      "sha256": "cd0c49f93dbe62ac6c0c9dee721f71b7639190608a8f0446d08e084dfb8bafa0"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 547681124,
-      "sha256": "2740dd116d9cc328ce5e3499e90ad4118f863d59bb1e2bb7d49da782dd5aab70"
+      "bytes": 547746330,
+      "sha256": "adde9a53e5d6490bf2c14e3eb23d037a75f1a734d06234fb4dfdde030f034387"
     }
   }
 }
