@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T08:04:44+05:30",
-  "as_of": "2027-01-01T08:03:07+05:30",
-  "previous_as_of": "2027-01-01T07:02:43+05:30",
+  "generated_at": "2027-01-01T08:34:34+05:30",
+  "as_of": "2027-01-01T08:32:19+05:30",
+  "previous_as_of": "2027-01-01T08:03:07+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 66,
+    "elapsed_seconds": 71,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -22,36 +22,36 @@
   "changes": {
     "aspas_added": 0,
     "aspas_removed": 0,
-    "aspas_changed": 2,
-    "vrps_added": 10,
-    "vrps_removed": 13
+    "aspas_changed": 1,
+    "vrps_added": 3,
+    "vrps_removed": 3
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4661904,
-      "sha256": "a7d2a4bfc299444c61e9e448275c4a2a65ce89ea4d0deac03ba6561cb5f1a9da"
+      "bytes": 4668154,
+      "sha256": "c992bc1e9707e10cc65a92888de43173c7f5979e3421bb567c9bf80c8679ef9d"
     },
     "aspas": {
       "asset": "aspas.json",
-      "bytes": 449760,
-      "sha256": "b5c70f37c5301c8b947273e1d9ad79c8f0dc1cd65885e83aac287f252e19d60e"
+      "bytes": 449767,
+      "sha256": "f9e20e34379fbdd66bb98ff3990c9caf7a506f7944cce63e7755474fd74cb0d9"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 2070,
-      "sha256": "9bc48fda91bde71889e4c0093189cb053582bee4e83b776696244c382a02c870"
+      "bytes": 761,
+      "sha256": "5fc6fdcf4cc93619ce3bdd41108fa7e7eec1ce119b3a6028edade35ed1c25fe1"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5156721,
-      "sha256": "22324015f53fd71f01cea657758d1e8695a43df3af3ec2bf0121b41654facb5a"
+      "bytes": 5165205,
+      "sha256": "30d478191e99718b009273f78787f07559feadf77e14ca836b1c94968c207d75"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 547576248,
-      "sha256": "798fbd6ea0b4c1984259e5b25cfaa3c1822e551ab7491146535f6e58c4f076a2"
+      "bytes": 547594119,
+      "sha256": "3b6e889bfc6a114e0038e4d62c2cbe2b35ed61c97ebf78155948d3e15aa3f7c1"
     }
   }
 }
