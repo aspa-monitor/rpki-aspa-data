@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-02T13:48:29+05:30",
-  "as_of": "2027-01-02T13:46:41+05:30",
-  "previous_as_of": "2027-01-02T13:03:03+05:30",
+  "generated_at": "2027-01-02T14:05:06+05:30",
+  "as_of": "2027-01-02T14:02:57+05:30",
+  "previous_as_of": "2027-01-02T13:46:41+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 85,
+    "elapsed_seconds": 78,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -23,35 +23,35 @@
     "aspas_added": 0,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 269,
-    "vrps_removed": 6
+    "vrps_added": 8,
+    "vrps_removed": 8
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4570984,
-      "sha256": "82b359cc03d243dec0c5e7dbefa0477bcd24cef2d962f448eca0100309c71543"
+      "bytes": 4567551,
+      "sha256": "39946c9047d170c02d7200d7bbcffc49690ed7ecd934b0e2d6f0fe6d862480f1"
     },
     "aspas": {
       "asset": "aspas.json",
       "bytes": 450353,
-      "sha256": "df16ac295614d793755cbc9072f7abbdb0113ca64aed0b99a798c0f36fefa53a"
+      "sha256": "f8c1db32157e48ea6c38caef7a1722dd256c814e874e46eefce5e1136ccc3a30"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 19132,
-      "sha256": "4c1960079298b61cfb10f3f9c8dae0d5fc736e3f5c1c74939a2b3643e2861bc9"
+      "bytes": 1308,
+      "sha256": "6a87fa6e0bdbb804218c86c9ca576e3cfb8f56a58f6d7af8e8fd02ec13fe58a6"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5053217,
-      "sha256": "e0ebbad720150f87f1650fd82c58ec5c2c370a1fb20946c9c52e869a0b2d6cca"
+      "bytes": 5051358,
+      "sha256": "55b6dce677e0142fb535b7fdb3f8ecdd7eb216b4e7f35086264e999350408e50"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 548465457,
-      "sha256": "16d8e4498e13f71441bed975a92e911606bbce699fe378f4043bc001eb5664f3"
+      "bytes": 548468250,
+      "sha256": "e407e7ea17a3e0bc551d94270f54d3ad1eba8a7f63bd7513ae29f85e16c7fd40"
     }
   }
 }
