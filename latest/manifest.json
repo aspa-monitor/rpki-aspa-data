@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-02T16:05:29+05:30",
-  "as_of": "2027-01-02T16:03:39+05:30",
-  "previous_as_of": null,
+  "generated_at": "2027-01-02T17:05:18+05:30",
+  "as_of": "2027-01-02T17:03:32+05:30",
+  "previous_as_of": "2027-01-02T16:03:39+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
@@ -16,42 +16,42 @@
     ]
   },
   "counts": {
-    "vrps": 1054426,
+    "vrps": 1054433,
     "aspas": 4841
   },
   "changes": {
     "aspas_added": 0,
     "aspas_removed": 0,
     "aspas_changed": 0,
-    "vrps_added": 30,
-    "vrps_removed": 39
+    "vrps_added": 9,
+    "vrps_removed": 2
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4499366,
-      "sha256": "c861ef0fd6e5fadcd4eedc0a16004b5ad6b0140193f6abaca75e7a45d9ee7d6b"
+      "bytes": 4472350,
+      "sha256": "e7d7fa87f74f138e09557545e559195917932c00f940017495482f221fedd744"
     },
     "aspas": {
       "asset": "aspas.json",
       "bytes": 450353,
-      "sha256": "f5e69bc6f67d7278164fdab598da045a92d2ac90fbc413fe701f929fc57b9ca0"
+      "sha256": "a73976b3a00ee560fde0e42f97be3c4b08751308f78bb941ffec6fb06f42879c"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 4942,
-      "sha256": "b9d4495cd289c5fdeb0e0ad0e259671437d61f97ed87a4f8dbcf151cd0178857"
+      "bytes": 973,
+      "sha256": "db05ffc3c8c3ace7be77d89655f9b4fa86329e6c52589db5373c0754e74ceac8"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 4968003,
-      "sha256": "ca8d751c619fcd2648148b1d8d34a0d9e9af80ba85f6f8426bdf855a85adc10e"
+      "bytes": 4936500,
+      "sha256": "287553f15381a3f66176d0889ea5ad88ad2e0ec1f47592b01cb696c473bdcdea"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 548521600,
-      "sha256": "29707f4f6ec960890201b5a809d75a23fe341042074a03f87a62989f2dfaa3ab"
+      "bytes": 548545986,
+      "sha256": "57d9a9fe48209a3540a3daf61d3fa19740d941245037eb37badcff44d96e0aaa"
     }
   }
 }
