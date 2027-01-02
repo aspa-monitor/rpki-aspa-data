@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-02T12:05:36+05:30",
-  "as_of": "2027-01-02T12:03:19+05:30",
-  "previous_as_of": "2027-01-02T11:03:22+05:30",
+  "generated_at": "2027-01-02T13:04:32+05:30",
+  "as_of": "2027-01-02T13:03:03+05:30",
+  "previous_as_of": "2027-01-02T12:03:19+05:30",
   "validator": {
     "name": "rpki-client",
     "version": "9.9",
-    "elapsed_seconds": 86,
+    "elapsed_seconds": 75,
     "trust_anchors": [
       "afrinic",
       "apnic",
@@ -16,42 +16,42 @@
     ]
   },
   "counts": {
-    "vrps": 1054167,
+    "vrps": 1054172,
     "aspas": 4841
   },
   "changes": {
-    "aspas_added": 1,
+    "aspas_added": 0,
     "aspas_removed": 0,
-    "aspas_changed": 0,
-    "vrps_added": 4,
-    "vrps_removed": 17
+    "aspas_changed": 2,
+    "vrps_added": 9,
+    "vrps_removed": 4
   },
   "meta": "meta.json",
   "files": {
     "vrps": {
       "asset": "vrps.tsv.gz",
-      "bytes": 4640062,
-      "sha256": "f27590bc98a215b3f8bf3d4a3bc98ba4f9e6e817885fb2d34bf1bfbe13c680a4"
+      "bytes": 4602401,
+      "sha256": "66354c3cb602ec314d02fa91a32e4e359896d9495ca1da070264b04da07d4f0a"
     },
     "aspas": {
       "asset": "aspas.json",
-      "bytes": 450352,
-      "sha256": "edcde74cbdc7b7ae32a82257f6900b2bb3a5ecea432206331e84972440bbfd08"
+      "bytes": 450353,
+      "sha256": "8c1072675602daf9a61f59c0267d8401d5df4c2d1552471c671564e2c59eda0c"
     },
     "changes": {
       "asset": "changes.json",
-      "bytes": 1729,
-      "sha256": "df82b3b4b2899a2a70469f5525850c22a64513f22154ec57a4369b4d853a5600"
+      "bytes": 1425,
+      "sha256": "69ce15bbdbfd3cf61505c83256dace6fa79b29553daa69653f9320e5e4502d63"
     },
     "rpki_client_json": {
       "asset": "rpki-client.json.gz",
-      "bytes": 5130526,
-      "sha256": "51c0121b29e89b3526a6a575f9ab9fba10e25dfaa8c0fc85533a187344d9837c"
+      "bytes": 5086229,
+      "sha256": "d9e9b2fbf5eb74de43ba6c8c87fb0983399800558f97cc055f354c7f4f47061d"
     },
     "raw_objects": {
       "asset": "rpki-objects.tar.gz",
-      "bytes": 548419243,
-      "sha256": "cfbafa70b9426a0e08c58050503ab6244383b286df53fa693f9169623a02fd2f"
+      "bytes": 548396027,
+      "sha256": "b30d6f00f670c6ce12d3d85b9096f025eff3618da9b955223db1674e9e6a5e88"
     }
   }
 }
